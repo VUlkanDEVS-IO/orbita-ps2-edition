@@ -32,6 +32,7 @@ jobs:
       - name: Build and install gsKit graphics library
         shell: bash
         run: |
+          rm -rf "$GSKIT"
           git clone --depth 1 https://github.com/ps2dev/gsKit.git "$GSKIT"
           make -C "$GSKIT"
           make -C "$GSKIT" install
