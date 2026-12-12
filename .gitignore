@@ -1,0 +1,24 @@
+# Build output
+build/
+dist/
+*.elf
+*.iso
+*.o
+*.a
+*.map
+*.elf32
+
+# Local tools and generated files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Credentials and local configuration
+.env
+.env.*
+*.token
+TOKEN.TXT
+BETAKEY.TXT
+secrets/
+local-config/
