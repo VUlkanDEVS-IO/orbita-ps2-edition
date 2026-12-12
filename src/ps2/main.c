@@ -14,6 +14,7 @@
 #include <dmaKit.h>
 #include <gsToolkit.h>
 #include "xui_ps2.h"
+#include "game_art.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -126,12 +127,14 @@ static void about_page(void){
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void cloud_page(void){
- header("XBOX CLOUD"); box(24,112,592,294,PANEL);
- label(44,142,.58f,WHITE,"XBOX CLOUD");
- label(44,202,.42f,AMBER,"STREAMING: PROVA DE CONCEITO PENDENTE");
- label(44,252,.38f,MUTED,"Esta build entrega somente a base nativa do PS2.");
- label(44,286,.38f,MUTED,"Login Xbox, catalogo e streaming ainda nao estao implementados.");
- label(44,344,.38f,WHITE,"Etapas: identidade oficial, catalogo e viabilidade de video.");
+ header("DETALHES DO JOGO");
+ box(24,112,592,294,PANEL);
+ label(44,138,.36f,CYAN,"JOGO SELECIONADO");
+ label(44,174,.62f,WHITE,darkz_art_titles[selected]);
+ label(44,232,.42f,AMBER,"XBOX CLOUD: SESSAO AINDA NAO IMPLEMENTADA");
+ label(44,278,.36f,MUTED,"A arte exibida foi baixada da rede durante o build.");
+ label(44,312,.36f,MUTED,"Login Microsoft, catalogo da conta e streaming real");
+ label(44,340,.36f,MUTED,"ainda exigem implementacao e testes no console.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void render(void){
@@ -162,7 +165,7 @@ int main(int argc,char **argv){
     }else if(page==0){
      if((pressed&PAD_LEFT)&&!(previous&PAD_LEFT))selected=(selected+3)%4;
      if((pressed&PAD_RIGHT)&&!(previous&PAD_RIGHT))selected=(selected+1)%4;
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=selected+1;
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=1;
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
