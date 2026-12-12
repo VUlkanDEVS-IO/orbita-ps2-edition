@@ -117,6 +117,16 @@ static void controls_page(void){
  sprintf(s,"ANALOGICO DIR: %u / %u",pad.rjoy_h,pad.rjoy_v); label(44,306,.42f,WHITE,s);
  label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
 }
+static void quick_page(void){
+ header("MENU RAPIDO DARKZ");
+ box(24,112,592,294,PANEL);
+ label(44,142,.58f,WHITE,"DARKZ QUICK MENU");
+ label(44,204,.44f,CYAN,"X  ABRIR XBOX CLOUD");
+ label(44,250,.38f,MUTED,"Atalho: R3 + START");
+ label(44,292,.38f,MUTED,"O  FECHAR MENU");
+ label(44,350,.34f,AMBER,"Conta e jogos na nuvem: em desenvolvimento.");
+ label(28,442,.38f,MUTED,"O: VOLTAR");
+}
 static void about_page(void){
  header("SOBRE"); box(24,112,592,294,PANEL);
  label(44,138,.58f,WHITE,"DARKZ XBOX CLOUD CLIENT");
@@ -138,7 +148,7 @@ static void cloud_page(void){
 }
 static void render(void){
  gsKit_clear(gs,BLACK);
- if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else about_page();
+ if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==5)quick_page(); else about_page();
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
@@ -152,9 +162,13 @@ int main(int argc,char **argv){
    if(state==PAD_STATE_STABLE && padRead(0,0,&pad)){
     pressed=(unsigned short)(~pad.btns);
     if(page==0){
-     if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
+     if((pressed&PAD_R3)&&(pressed&PAD_START)&&!((previous&PAD_R3)&&(previous&PAD_START)))page=5;
+     else if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
      if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))selected=(selected+1)%4;
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=selected+1;
+    }else if(page==5){
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=1;
+     if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
