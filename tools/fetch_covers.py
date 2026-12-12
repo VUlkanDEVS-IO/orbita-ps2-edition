@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from PIL import Image
 from io import BytesIO
+from urllib.parse import urljoin
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +46,7 @@ def fortnite_image():
     parser.feed(html)
     if not parser.image:
         raise RuntimeError("Fortnite page did not expose og:image")
-    return parser.image
+    return urljoin("https://www.fortnite.com/", parser.image)
 
 GAMES = [
     ("FORTNITE", fortnite_image, None),
