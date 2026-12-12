@@ -1,19 +1,15 @@
-name: Build PS2 ELF
-
+name: Build ORBITA PS2 Release 1.1
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 jobs:
   build-ps2:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Install official PS2DEV toolchain
         shell: bash
         run: |
@@ -33,18 +29,22 @@ jobs:
             echo "$PS2DEV/dvp/bin"
             echo "$PS2DEV/ps2sdk/bin"
           } >> "$GITHUB_PATH"
-
-      - name: Build PS2 ELF
+      - name: Build
         run: make -C src/ps2 clean all
-
-      - name: Verify ELF artifact
+      - name: Verify MIPS ELF
         run: |
           test -s src/ps2/ORBITA_PS2.ELF
           file src/ps2/ORBITA_PS2.ELF
-
-      - name: Upload PS2 ELF
-        uses: actions/upload-artifact@v4
+      - name: Package OPL release
+        run: |
+          mkdir -p release/ORBITA-PS2-1.1
+          cp src/ps2/ORBITA_PS2.ELF release/ORBITA-PS2-1.1/
+          cp README.md LICENSE THIRD_PARTY.md release/ORBITA-PS2-1.1/
+          cp docs/BUILD_11.md release/ORBITA-PS2-1.1/README-RELEASE.txt
+          cd release
+          zip -r ORBITA-PS2-RELEASE-1.1.zip ORBITA-PS2-1.1
+      - uses: actions/upload-artifact@v4
         with:
-          name: ORBITA-PS2-BUILD-003
-          path: src/ps2/ORBITA_PS2.ELF
+          name: ORBITA-PS2-RELEASE-1.1
+          path: release/ORBITA-PS2-RELEASE-1.1.zip
           if-no-files-found: error
