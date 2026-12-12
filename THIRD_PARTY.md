@@ -5,7 +5,7 @@ This file tracks upstream and third-party components used by ORBITA PS2 EDITION.
 ## Orbita (Xbox 360 cloud-gaming client)
 
 - Author / upstream maintainer: **sergiolimasks**
-- Source: https://github.com/sergiolimasks/orbita
+- Source: https://github.com/Ruanzinh/orbita
 - License: GPL-3.0 (see upstream LICENSE)
 - Use in this repository: inspiration and technical reference. No upstream source files have been copied into this initial scaffold.
 
