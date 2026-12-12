@@ -1,5 +1,7 @@
 EE_BIN = ORBITA_PS2.ELF
 EE_OBJS = main.o DEV9_irx.o NETMAN_irx.o SMAP_irx.o
+EE_INCS += -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/dma/include
+EE_LDFLAGS += -L$(GSKIT)/lib
 EE_LIBS = -lpad -lnetman -lps2ip -ldebug -lpatches -lgskit -ldmakit
 
 all: $(EE_BIN)
