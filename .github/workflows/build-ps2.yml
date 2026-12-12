@@ -45,6 +45,6 @@ jobs:
       - name: Upload PS2 ELF
         uses: actions/upload-artifact@v4
         with:
-          name: ORBITA-PS2-BUILD-002
+          name: ORBITA-PS2-BUILD-003
           path: src/ps2/ORBITA_PS2.ELF
           if-no-files-found: error
