@@ -2,14 +2,26 @@
 
 This file tracks upstream and third-party components used by ORBITA PS2 EDITION.
 
-## Orbita (Xbox 360 cloud-gaming client)
+## Orbita (Xbox 360 cloud-gaming client and XUI)
 
-- Author / upstream maintainer: **sergiolimasks**
+- Author / upstream maintainer: **Sergio Lima / sergiolimasks**
 - Source: https://github.com/Ruanzinh/orbita
 - License: GPL-3.0 (see upstream LICENSE)
-- Use in this repository: inspiration and technical reference. No upstream source files have been copied into this initial scaffold.
+- Use in this repository: the home-screen hierarchy (hero, horizontal cover rows,
+  focused/enlarged selection and status header) is adapted for the PS2.
+- PS2 renderer: `src/ps2/xui_ps2.c` is a GSKit-native implementation. It does
+  not include the Xbox 360/Xenos framebuffer code.
+- Adaptation notes: `docs/ORBITA_XUI_PORT.md`.
 
-If code is copied or adapted, preserve its copyright and license notices and comply with GPL-3.0 distribution requirements.
+The original author and upstream project are credited in the adapted source.
+The repository remains GPL-3.0. Preserve these notices and provide the
+corresponding source when distributing binaries, as required by GPL-3.0.
+
+## Artwork
+
+`tools/fetch_covers.py` fetches public game artwork during CI and embeds reduced
+textures in the PS2 ELF. Artwork remains the property of each game's respective
+publisher/platform; it is not relicensed by this project.
 
 ## PlayStation 2 SDK and libraries
 
