@@ -8,7 +8,6 @@
 #include <sbv_patches.h>
 #include <netman.h>
 #include <ps2ip.h>
-#include <lwip/ip_addr.h>
 #include <unistd.h>
 #include <string.h>
 
