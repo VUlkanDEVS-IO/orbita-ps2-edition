@@ -1,65 +1,60 @@
 #!/usr/bin/env python3
-"""Fetch real game artwork and convert it to compact PS2 GS CT16 resources.
+"""Fetch public game artwork and convert it to compact PS2 GS CT16 resources.
 
-The PS2 cannot safely assume a modern HTTPS/TLS stack. GitHub Actions therefore
-fetches public artwork at build time and embeds reduced RGB5551 textures in the
-ELF. These are artwork assets, not proof of an authenticated Xbox catalog.
+Artwork is downloaded by GitHub Actions (not by the PS2 in this milestone),
+resized and embedded into the ELF as RGB5551 textures. This is independent of
+Xbox account authentication or the live Xbox cloud catalog.
 """
-from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 from PIL import Image
 from io import BytesIO
-from urllib.parse import urljoin
-import re
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src" / "ps2" / "game_art.c"
 COVER = (128, 192)
 HERO = (256, 112)
-UA = "DARKZ-PS2-asset-builder/1.0"
+UA = "Mozilla/5.0 (compatible; DARKZ-PS2-art-builder/1.0)"
 
-class MetaParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.image = None
-    def handle_starttag(self, tag, attrs):
-        if tag.lower() != "meta":
-            return
-        a = dict(attrs)
-        if a.get("property", "").lower() == "og:image":
-            self.image = a.get("content")
-        if a.get("name", "").lower() == "twitter:image" and not self.image:
-            self.image = a.get("content")
+# Steam's publicly served library artwork. Multiple CDN hostnames are tried
+# so a single edge failure does not abort the whole build.
+GAMES = [
+    ("FORZA HORIZON 5", "1551360"),
+    ("STUMBLE GUYS", "1677740"),
+    ("SEA OF THIEVES", "1172620"),
+    ("HALO INFINITE", "1240440"),
+]
+CDNS = [
+    "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{app}/{file}",
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/{app}/{file}",
+    "https://cdn.akamai.steamstatic.com/steam/apps/{app}/{file}",
+    "https://cdn.steamstatic.com/steam/apps/{app}/{file}",
+]
 
 def fetch(url, limit=12_000_000):
-    req = Request(url, headers={"User-Agent": UA})
-    with urlopen(req, timeout=35) as response:
+    request = Request(url, headers={"User-Agent": UA, "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"})
+    with urlopen(request, timeout=30) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
-        raise ValueError("asset exceeds size limit")
+        raise ValueError("artwork exceeds 12 MB limit: " + url)
     return data
 
-def fortnite_image():
-    parser = MetaParser()
-    html = fetch("https://www.fortnite.com/", 5_000_000).decode("utf-8", "replace")
-    parser.feed(html)
-    if not parser.image:
-        raise RuntimeError("Fortnite page did not expose og:image")
-    return urljoin("https://www.fortnite.com/", parser.image)
-
-GAMES = [
-    ("FORTNITE", fortnite_image, None),
-    ("FORZA HORIZON 5",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1551360/library_600x900.jpg",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1551360/library_hero.jpg"),
-    ("STUMBLE GUYS",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1677740/library_600x900.jpg",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1677740/library_hero.jpg"),
-    ("SEA OF THIEVES",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1172620/library_600x900.jpg",
-     "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1172620/library_hero.jpg"),
-]
+def fetch_steam_asset(app, filename, required=True):
+    errors = []
+    for template in CDNS:
+        url = template.format(app=app, file=filename)
+        try:
+            data = fetch(url)
+            image = Image.open(BytesIO(data))
+            image.verify()
+            return data
+        except Exception as exc:
+            errors.append(f"{url}: {exc}")
+    if required:
+        raise RuntimeError("Could not fetch Steam artwork for app " + app + "\\n" + "\\n".join(errors))
+    print(f"Optional hero unavailable for app {app}; using cover art.")
+    return None
 
 def center_crop(image, size):
     tw, th = size
@@ -79,8 +74,9 @@ def center_crop(image, size):
 def to_5551(image):
     result = []
     for r, g, b in image.getdata():
-        value = 0x8000 | ((r >> 3) & 31) | (((g >> 3) & 31) << 5) | (((b >> 3) & 31) << 10)
-        result.append(value)
+        # GS PSMCT16 / ARGB1555 bit order: A:R:G:B.
+        result.append(0x8000 | (((r >> 3) & 31) << 10) |
+                      (((g >> 3) & 31) << 5) | ((b >> 3) & 31))
     return result
 
 def c_array(name, values):
@@ -88,41 +84,37 @@ def c_array(name, values):
     for i in range(0, len(values), 12):
         lines.append("    " + ", ".join(f"0x{v:04x}" for v in values[i:i+12]) + ",")
     lines.append("};")
-    return "\n".join(lines)
+    return "\\n".join(lines)
 
 def main():
     chunks = [
-        "/* Generated by tools/fetch_covers.py; game artwork remains property of its owners. */",
+        "/* Generated by tools/fetch_covers.py; artwork remains property of publishers. */",
         '#include "game_art.h"',
         "",
     ]
     cover_names, hero_names, titles = [], [], []
-    for index, (title, cover_source, hero_source) in enumerate(GAMES):
-        cover_url = cover_source() if callable(cover_source) else cover_source
-        cover_img = Image.open(BytesIO(fetch(cover_url)))
-        cover_img = center_crop(cover_img, COVER)
-        if hero_source:
-            try:
-                hero_img = Image.open(BytesIO(fetch(hero_source)))
-            except Exception:
-                hero_img = cover_img
-        else:
-            hero_img = cover_img
+    for index, (title, app) in enumerate(GAMES):
+        cover_data = fetch_steam_asset(app, "library_600x900.jpg", required=True)
+        cover_img = center_crop(Image.open(BytesIO(cover_data)), COVER)
+        hero_data = fetch_steam_asset(app, "library_hero.jpg", required=False)
+        hero_img = (Image.open(BytesIO(hero_data)) if hero_data else cover_img)
         hero_img = center_crop(hero_img, HERO)
+
         cn, hn = f"cover_{index}", f"hero_{index}"
         cover_names.append(cn)
         hero_names.append(hn)
         titles.append(title)
         chunks.append(c_array(cn, to_5551(cover_img)))
         chunks.append(c_array(hn, to_5551(hero_img)))
-        print(f"Prepared artwork: {title}")
+        print(f"Prepared real artwork: {title} (Steam app {app})")
+
     chunks.append("const uint16_t *darkz_cover_pixels[DARKZ_ART_COUNT] = {" +
                   ", ".join(cover_names) + "};")
     chunks.append("const uint16_t *darkz_hero_pixels[DARKZ_ART_COUNT] = {" +
                   ", ".join(hero_names) + "};")
     chunks.append("const char *darkz_art_titles[DARKZ_ART_COUNT] = {" +
                   ", ".join('"' + t.replace('"', '') + '"' for t in titles) + "};")
-    OUT.write_text("\n\n".join(chunks) + "\n", encoding="utf-8")
+    OUT.write_text("\\n\\n".join(chunks) + "\\n", encoding="utf-8")
     print(f"Wrote {OUT}")
 
 if __name__ == "__main__":
