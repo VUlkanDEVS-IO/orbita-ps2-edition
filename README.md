@@ -3,7 +3,7 @@
 DARKZ is an experimental native PlayStation 2 application targeting the PS2 Slim and OPL. The long-term goal is to provide an Xbox-account-aware cloud gaming interface over the console's rear Ethernet port.
 
 ## Product goals
-- OPL-launchable PS2 ELF with a controller-first Xbox-inspired interface.
+- OPL-launchable PS2 ELF with a controller-first Orbita XUI adaptation (hero banner, real game cover row and enlarged focus).
 - Microsoft account sign-in using an official supported device-code flow, with QR display only when the identity provider supports it.
 - Cloud catalog and entitlement discovery through supported service interfaces.
 - Favorites and a locally cached game library.
@@ -11,7 +11,7 @@ DARKZ is an experimental native PlayStation 2 application targeting the PS2 Slim
 - Wired Ethernet diagnostics, streaming transport experiments, video/audio feasibility tests, and DualShock 2 mapping.
 
 ## Important limitations
-This repository is an experimental port, not a working xCloud client yet. The current PS2 code is an early graphical/network shell. It does not authenticate to Xbox, retrieve a real catalog, start cloud sessions, decode a cloud video stream, or play games.
+This repository is an experimental port, not a working xCloud client yet. The current PS2 code is an early graphical/network shell with a GSKit XUI adaptation and artwork fetched at build time. It does not authenticate to Xbox, retrieve a real catalog, start cloud sessions, decode a cloud video stream, or play games.
 
 A game purchase does not automatically make every Xbox title cloud-playable. The catalog must reflect the user's region, subscription/ownership entitlements, and Microsoft's cloud-play eligibility. Only supported official interfaces may be used; no credential collection, cookie theft, private API bypass, or account-token extraction.
 
