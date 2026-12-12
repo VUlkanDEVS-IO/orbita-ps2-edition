@@ -13,6 +13,7 @@
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <gsToolkit.h>
+#include "xui_ps2.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -65,6 +66,7 @@ static void graphics_init(void){
  dmaKit_chan_init(DMA_CHANNEL_GIF); gs->PrimAlphaEnable=GS_SETTING_ON;
  gsKit_init_screen(gs); gsKit_fontm_upload(gs,font); font->Spacing=0.92f;
  gsKit_mode_switch(gs,GS_ONESHOT);
+ darkz_xui_init(gs);
 }
 static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,x+w,y+h,1,c);}
 static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
@@ -73,47 +75,8 @@ static void header(const char *v){
  label(22,14,.72f,WHITE,"DARKZ"); label(122,18,.42f,CYAN,"XBOX CLOUD CLIENT");
  label(490,18,.36f,MUTED,"DEV BUILD"); label(24,72,.48f,WHITE,v);
 }
-static void cover(float x,float y,const char *a,const char *b,u64 accent){
- box(x,y,178,190,PANEL2); box(x,y,178,5,accent); box(x+12,y+14,154,98,BLACK);
- box(x+20,y+22,138,82,BLUE); box(x+20,y+22,138,4,accent);
- box(x+32,y+39,9,47,accent); box(x+48,y+50,9,36,CYAN);
- box(x+64,y+42,9,44,WHITE); box(x+80,y+32,9,54,accent);
- box(x+96,y+48,9,38,CYAN); box(x+112,y+39,9,47,WHITE);
- label(x+13,y+126,.46f,WHITE,a); label(x+13,y+151,.32f,MUTED,b);
-}
-static void game_card(float x,const char *name,const char *sub,u64 accent){
- box(x,270,140,116,PANEL2); box(x,270,140,4,accent);
- box(x+7,278,126,72,BLACK); box(x+14,286,112,56,BLUE);
- box(x+14,286,112,4,accent);
- box(x+26,300,12,30,accent); box(x+46,294,12,36,CYAN);
- box(x+66,306,12,24,WHITE); box(x+86,296,12,34,accent);
- label(x+8,356,.34f,WHITE,name); label(x+8,374,.25f,MUTED,sub);
-}
 static void home(void){
- box(0,0,640,58,BLACK); box(0,56,640,3,CYAN);
- label(22,14,.72f,WHITE,"DARKZ"); label(122,18,.42f,CYAN,"PS2 CLOUD HUB");
- label(450,18,.30f,MUTED,"BIBLIOTECA   ☆   AJUDA");
- /* Hero inspirado no layout web do Orbita, adaptado para a tela do PS2. */
- box(18,78,604,158,PANEL); box(18,78,604,4,CYAN);
- box(360,82,258,150,BLUE); box(390,92,210,130,PANEL2);
- box(420,104,178,112,BLACK); box(448,112,150,100,BLUE);
- box(474,120,12,82,CYAN); box(496,132,12,70,WHITE);
- box(518,114,12,88,AMBER); box(540,142,12,60,CYAN);
- box(562,126,12,76,WHITE);
- label(34,94,.30f,CYAN,"DARKZ  |  PS2 EDITION");
- label(34,120,.78f,WHITE,"JOGOS DA NUVEM");
- label(34,157,.38f,WHITE,"Sua biblioteca, direto no PlayStation 2");
- label(34,180,.30f,MUTED,"DEV BUILD - STREAMING EM DESENVOLVIMENTO");
- box(34,198,166,27,CYAN); label(45,204,.32f,BLACK,"ABRIR BIBLIOTECA");
- label(18,250,.46f,WHITE,"MAIS JOGADOS NO ORBITA");
- label(475,254,.25f,MUTED,"CAPAS DEMO");
- game_card(18,"FORTNITE","DEMO VISUAL",CYAN);
- game_card(174,"STUMBLE GUYS","DEMO VISUAL",AMBER);
- game_card(330,"FORZA","DEMO VISUAL",GREEN);
- game_card(486,"BIBLIOTECA","EM BREVE",CYAN);
- box(18,400,604,34,PANEL);
- label(28,410,.28f,MUTED,"D-PAD: NAVEGAR   X: ABRIR   O: VOLTAR");
- label(414,410,.26f,CYAN,"R3 + START: MENU");
+ darkz_xui_home(gs,font,selected,net_ok && link_ok && dhcp_ok);
 }
 static void format_ipv4(char *out,const void *address){
  const unsigned char *b=(const unsigned char*)address;
@@ -197,8 +160,8 @@ int main(int argc,char **argv){
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=quick_selected+1;
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=quick_return_page;
     }else if(page==0){
-     if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
-     if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))selected=(selected+1)%4;
+     if((pressed&PAD_LEFT)&&!(previous&PAD_LEFT))selected=(selected+3)%4;
+     if((pressed&PAD_RIGHT)&&!(previous&PAD_RIGHT))selected=(selected+1)%4;
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=selected+1;
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
