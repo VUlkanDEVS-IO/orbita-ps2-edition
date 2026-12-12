@@ -1,6 +1,6 @@
 EE_BIN = ORBITA_PS2.ELF
 EE_OBJS = main.o
-EE_LIBS = -ldebug
+EE_LIBS = -lpad -ldebug
 
 all: $(EE_BIN)
 
