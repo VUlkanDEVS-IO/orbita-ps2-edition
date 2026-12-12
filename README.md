@@ -2,13 +2,13 @@
 
 An open-source PlayStation 2 homebrew research project inspired by the Orbita Xbox 360 cloud-gaming client.
 
-**Status: Build 001 PS2 bootstrap ELF compiled successfully in GitHub Actions. Not yet tested on real hardware; cloud streaming is not implemented.**
+**Status: Build 002 adds a native menu and DualShock 2 input handling. CI and real-console validation are pending; Ethernet and cloud streaming are not implemented.**
 
 ## Goal
 
 Build a PlayStation 2 application that can be launched from Open PS2 Loader (OPL) or homebrew launchers, uses the PS2 Ethernet network adapter, reads configuration/assets from USB, and explores a cloud-streaming client architecture.
 
-The first target is a reliable PS2 ELF with a menu, wired-network diagnostics, and controller input. Streaming, authentication, codecs, and cloud-service integration are later research milestones and are not claimed to work.
+The current target is a reliable PS2 ELF with a menu and controller diagnostics. Wired Ethernet initialization is the next engineering task. Streaming, authentication, codecs, and cloud-service integration are later research milestones and are not claimed to work.
 
 ## Platform constraints
 
@@ -36,16 +36,16 @@ We will preserve upstream copyright notices and comply with the upstream GPL-3.0
 
 ## Build status
 
-Build 001 produced a verified 32-bit little-endian MIPS ELF using the official PS2DEV toolchain in GitHub Actions. Download the `ORBITA-PS2-BUILD-001` artifact from the [successful workflow run](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49033260666). It is a bootstrap screen only and has not yet been tested on a physical PS2. Do not treat the Xbox `default.xex` as a PS2 build input.
+Build 001 produced a verified 32-bit little-endian MIPS ELF. Build 002 adds the PS2SDK `libpad` controller path, menu navigation, and diagnostic screens. The Build 002 workflow artifact will be published after CI succeeds. Neither build has been validated on a physical PS2. Do not treat the Xbox `default.xex` as a PS2 build input.
 
 ## First milestones
 
 1. Document and fingerprint the supplied Xbox 360 XEX without modifying it.
 2. Set up PS2SDK and build a minimal MIPS ELF.
-3. Test OPL/uLaunchELF launch and wired Ethernet initialization on a real PS2.
-4. Implement a lightweight menu and DualShock 2 input.
-5. Evaluate feasible video/audio transport and decoding options.
-6. Only then investigate a cloud-service client or a PC gateway.
+3. Test OPL/uLaunchELF launch on a real PS2.
+4. Validate the Build 002 menu and DualShock 2 input on real hardware.
+5. Implement and validate Ethernet initialization, DHCP, and connectivity diagnostics.\n6. Evaluate feasible video/audio transport and decoding options.
+7. Only then investigate a cloud-service client or a PC gateway.
 
 ## Credits
 
