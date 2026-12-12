@@ -20,12 +20,12 @@ The first target is a reliable PS2 ELF with a menu, wired-network diagnostics, a
 
 ## Upstream inspiration and attribution
 
-This project is inspired by **Orbita**, the independent Xbox 360 cloud-gaming client created by **sergiolimasks**. The upstream legacy ELF source is available at:
-- https://github.com/sergiolimasks/orbita
+This project is inspired by **Orbita**, the independent Xbox 360 cloud-gaming client created by **sergiolimasks**. The public upstream legacy ELF source used for technical study is available at:
+- https://github.com/Ruanzinh/orbita
 
 Orbita is an independent, unofficial project and is not affiliated with Microsoft or Sony. Xbox, Xbox 360, Xbox Cloud Gaming, PlayStation and PlayStation 2 are trademarks of their respective owners.
 
-We will preserve upstream copyright notices and comply with the upstream GPL-3.0 license for any code copied or adapted from that repository. Third-party components retain their own licenses. This repository's original code will be licensed compatibly; see LICENSE and THIRD_PARTY.md as they are added.
+We will preserve upstream copyright notices and comply with the upstream GPL-3.0 license for any code copied or adapted from that repository. Third-party components retain their own licenses. This repository's original code is licensed under GPL-3.0; see LICENSE and THIRD_PARTY.md.
 
 ## Repository layout
 
@@ -49,7 +49,7 @@ There is currently no configured PS2SDK toolchain in the inspected Windows envir
 
 ## Credits
 
-- **Orbita original:** sergiolimasks
+- **Orbita project / upstream:** sergiolimasks and the public source repository maintained at Ruanzinh/orbita
 - **ORBITA PS2 EDITION:** VUlkanDEVS-IO contributors
 - **Project coordination / adaptation:** ENZOLAS140
 
