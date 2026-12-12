@@ -1,4 +1,4 @@
-name: Build ORBITA PS2 Release 1.1
+name: Build DARKZ PS2
 on:
   push:
     branches: [main]
@@ -36,22 +36,22 @@ jobs:
           git clone --depth 1 https://github.com/ps2dev/gsKit.git "$GSKIT"
           make -C "$GSKIT"
           make -C "$GSKIT" install
-      - name: Build
+      - name: Build DARKZ
         run: make -C src/ps2 clean all
       - name: Verify MIPS ELF
         run: |
-          test -s src/ps2/ORBITA_PS2.ELF
-          file src/ps2/ORBITA_PS2.ELF
+          test -s src/ps2/DARKZ.ELF
+          file src/ps2/DARKZ.ELF
       - name: Package OPL release
         run: |
-          mkdir -p release/ORBITA-PS2-1.1
-          cp src/ps2/ORBITA_PS2.ELF release/ORBITA-PS2-1.1/
-          cp README.md LICENSE THIRD_PARTY.md release/ORBITA-PS2-1.1/
-          cp docs/BUILD_11.md release/ORBITA-PS2-1.1/README-RELEASE.txt
+          mkdir -p release/DARKZ-PS2
+          cp src/ps2/DARKZ.ELF release/DARKZ-PS2/
+          cp README.md LICENSE THIRD_PARTY.md release/DARKZ-PS2/
+          cp docs/DARKZ_ARCHITECTURE.md release/DARKZ-PS2/README-ARCHITECTURE.md
           cd release
-          zip -r ORBITA-PS2-RELEASE-1.1.zip ORBITA-PS2-1.1
+          zip -r DARKZ-PS2-DEV.zip DARKZ-PS2
       - uses: actions/upload-artifact@v4
         with:
-          name: ORBITA-PS2-RELEASE-1.1
-          path: release/ORBITA-PS2-RELEASE-1.1.zip
+          name: DARKZ-PS2-DEV
+          path: release/DARKZ-PS2-DEV.zip
           if-no-files-found: error
