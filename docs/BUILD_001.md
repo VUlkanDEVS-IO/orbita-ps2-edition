@@ -39,3 +39,13 @@ The output is `ORBITA_PS2.ELF`.
 After a successful CI build, test the ELF on real hardware through uLaunchELF first, then configure an OPL application entry. Record console model, network adapter model, video mode, launch method, and any screen/output errors.
 
 A successful CI build does not prove OPL compatibility or real-console stability.
+
+## CI result
+
+- Workflow: https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49033260666
+- Result: successful build and ELF verification.
+- Artifact: `ORBITA-PS2-BUILD-001.zip` containing `ORBITA_PS2.ELF`.
+- ELF size: 1,259,000 bytes.
+- SHA-256: `5cf6dbcd24517f0027983f15a9ff2f6a50864a473796ccc9ad8864e92698d64e`.
+- Host `file` identifies it as ELF 32-bit LSB MIPS, N32 MIPS-III, statically linked.
+- Physical-console test: pending.
