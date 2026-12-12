@@ -2,7 +2,7 @@
 
 An open-source PlayStation 2 homebrew research project inspired by the Orbita Xbox 360 cloud-gaming client.
 
-**Status: early research / scaffold. No playable PS2 ELF or ISO is available yet.**
+**Status: Build 001 PS2 bootstrap ELF compiled successfully in GitHub Actions. Not yet tested on real hardware; cloud streaming is not implemented.**
 
 ## Goal
 
@@ -36,7 +36,7 @@ We will preserve upstream copyright notices and comply with the upstream GPL-3.0
 
 ## Build status
 
-There is currently no configured PS2SDK toolchain in the inspected Windows environment. A reproducible build workflow will be added after toolchain selection. Do not treat the Xbox `default.xex` as a PS2 build input.
+Build 001 produced a verified 32-bit little-endian MIPS ELF using the official PS2DEV toolchain in GitHub Actions. Download the `ORBITA-PS2-BUILD-001` artifact from the [successful workflow run](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49033260666). It is a bootstrap screen only and has not yet been tested on a physical PS2. Do not treat the Xbox `default.xex` as a PS2 build input.
 
 ## First milestones
 
