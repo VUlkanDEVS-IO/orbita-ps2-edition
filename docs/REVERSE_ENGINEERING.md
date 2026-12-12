@@ -33,3 +33,19 @@ The PS2 target is MIPS R5900 and requires PS2SDK-compatible code and a PS2 ELF. 
 - The supplied directory contains a `default.xex`, not the upstream source tree.
 - The Windows environment inspection found Git and Python 3.12, but CMake, Ninja, 7-Zip, LLVM inspection tools, and XEX utilities were not on PATH. PS2SDK/toolchain availability has not yet been established. A direct `git clone` from the PC failed because the PC could not reach `github.com:443`; repository edits are being made through the connected GitHub integration.
 - No disassembly, decompilation, or executable modification has been performed yet.
+
+## Local read-only XEX header/string inspection
+
+The PC-side Python inspection (no file modification) confirmed:
+
+- Magic: `XEX2`.
+- Module flags: `0x00000001`.
+- PE image offset: `0x00004000`.
+- Security-info offset: `0x00000078`.
+- Optional-header count: `12`.
+- Entry point optional header: key `0x00010100`, value `0x82290398`.
+- Image base optional header: key `0x00010201`, value `0x82000000`.
+- Import-library table optional header: key `0x000103FF`, value `0x3934`.
+- Visible import-library names in the file: `XAPILIB`, `XBOXKRNL`, `XGRAPHC`, `XAUDIO2`, `XAPOBA`, `NUIAUD`, `XMCORE`, `LIBCPMT`; executable imports also name `xam.xex` and `xboxkrnl.exe`.
+
+This confirms the executable is an Xbox 360 XEX with Xbox system/runtime dependencies. The inspection was limited to the XEX2 header, optional-header table, SHA-256, and printable strings. It is **not** a full disassembly or decompilation, and no code was patched or executed.
