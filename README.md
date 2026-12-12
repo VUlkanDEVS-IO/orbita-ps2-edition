@@ -2,13 +2,13 @@
 
 An open-source PlayStation 2 homebrew research project inspired by the Orbita Xbox 360 cloud-gaming client.
 
-**Status: Build 002 adds a native menu and DualShock 2 input handling. CI and real-console validation are pending; Ethernet and cloud streaming are not implemented.**
+**Status: Build 003 adds PS2SDK DEV9/SMAP Ethernet driver loading, the ps2ip TCP/IP stack, DHCP startup, and real link/IP diagnostics. CI validation is pending; physical-console testing and cloud streaming are not complete.**
 
 ## Goal
 
 Build a PlayStation 2 application that can be launched from Open PS2 Loader (OPL) or homebrew launchers, uses the PS2 Ethernet network adapter, reads configuration/assets from USB, and explores a cloud-streaming client architecture.
 
-The current target is a reliable PS2 ELF with a menu and controller diagnostics. Wired Ethernet initialization is the next engineering task. Streaming, authentication, codecs, and cloud-service integration are later research milestones and are not claimed to work.
+The current target is a reliable PS2 ELF with a native menu, DualShock 2 input, and wired Ethernet initialization through DEV9/SMAP. DHCP and link state are reported separately. Physical-console validation is still required. Streaming, authentication, codecs, and cloud-service integration are later research milestones and are not claimed to work.
 
 ## Platform constraints
 
@@ -36,7 +36,7 @@ We will preserve upstream copyright notices and comply with the upstream GPL-3.0
 
 ## Build status
 
-Build 001 produced a verified 32-bit little-endian MIPS ELF. Build 002 adds the PS2SDK `libpad` controller path, menu navigation, and diagnostic screens. The Build 002 workflow artifact will be published after CI succeeds. Neither build has been validated on a physical PS2. Do not treat the Xbox `default.xex` as a PS2 build input.
+Build 001 established the MIPS ELF toolchain. Build 002 added the menu and DualShock 2 input. Build 003 adds embedded DEV9, NETMAN, and SMAP IRX modules plus ps2ip DHCP startup and link/IP diagnostics. CI only verifies compilation; test on a physical PS2 before treating Ethernet as working. Do not treat the Xbox `default.xex` as a PS2 build input.
 
 ## First milestones
 
