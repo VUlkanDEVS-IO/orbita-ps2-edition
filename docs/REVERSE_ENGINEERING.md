@@ -11,11 +11,11 @@ It contains:
 - `GC00000000.asset` — associated asset file
 - `orbita-capa.png` — artwork
 
-The files have been inspected by directory listing only at this stage. A SHA-256 fingerprint and executable metadata are pending. The originals must remain untouched; all analysis should use copies and record hashes.
+The XEX was fingerprinted without modifying it. SHA-256: `3dce7485db37d2e3f00e01c6b4092fedb8f3db1f19d19dd5471ffa133a5fcc50`. This matches an independently published analysis of Orbita 1.1.0 XEX. Executable metadata and disassembly are still pending. The originals must remain untouched; all analysis should use copies and record hashes.
 
 ## Important distinction
 
-The upstream public legacy ELF source is a **libxenon / Xbox 360 PowerPC** application. The supplied `default.xex` is also an Xbox 360 executable. Neither is a native PS2 program.
+The public legacy source at `https://github.com/Ruanzinh/orbita` describes a **libxenon / Xbox 360 PowerPC** application. The supplied `default.xex` is a distinct XEX release. The supplied `default.xex` is also an Xbox 360 executable. Neither is a native PS2 program.
 
 The PS2 target is MIPS R5900 and requires PS2SDK-compatible code and a PS2 ELF. XEX-to-ELF renaming or generic format conversion does not translate CPU instructions, system calls, graphics, audio, networking, or controller APIs.
 
@@ -31,5 +31,5 @@ The PS2 target is MIPS R5900 and requires PS2SDK-compatible code and a PS2 ELF. 
 ## Current findings
 
 - The supplied directory contains a `default.xex`, not the upstream source tree.
-- The Windows environment inspection found Git, but CMake was not on PATH. PS2SDK/toolchain availability has not yet been established.
+- The Windows environment inspection found Git and Python 3.12, but CMake, Ninja, 7-Zip, LLVM inspection tools, and XEX utilities were not on PATH. PS2SDK/toolchain availability has not yet been established. A direct `git clone` from the PC failed because the PC could not reach `github.com:443`; repository edits are being made through the connected GitHub integration.
 - No disassembly, decompilation, or executable modification has been performed yet.
