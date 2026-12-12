@@ -81,18 +81,37 @@ static void cover(float x,float y,const char *a,const char *b,u64 accent){
  box(x+96,y+48,9,38,CYAN); box(x+112,y+39,9,47,WHITE);
  label(x+13,y+126,.46f,WHITE,a); label(x+13,y+151,.32f,MUTED,b);
 }
+static void game_card(float x,const char *name,const char *sub,u64 accent){
+ box(x,270,140,116,PANEL2); box(x,270,140,4,accent);
+ box(x+7,278,126,72,BLACK); box(x+14,286,112,56,BLUE);
+ box(x+14,286,112,4,accent);
+ box(x+26,300,12,30,accent); box(x+46,294,12,36,CYAN);
+ box(x+66,306,12,24,WHITE); box(x+86,296,12,34,accent);
+ label(x+8,356,.34f,WHITE,name); label(x+8,374,.25f,MUTED,sub);
+}
 static void home(void){
- int i; header("CENTRAL");
- box(18,100,604,106,PANEL); label(34,118,.72f,WHITE,"SEU HUB DE JOGOS NA NUVEM");
- label(34,157,.40f,MUTED,"Interface nativa para PlayStation 2 Slim");
- label(34,180,.34f,CYAN,"ETHERNET TRASEIRA  |  DUALSHOCK 2  |  OPL");
- cover(22,224,"XBOX CLOUD","EM DESENVOLVIMENTO",CYAN);
- cover(231,224,"NETWORK",link_ok?"LINK ATIVO":"VERIFICAR CABO",GREEN);
- cover(440,224,"CONTROLES",pad_ok?"CONTROLE OK":"SEM CONTROLE",AMBER);
- box(18,430,604,44,PANEL); label(30,442,.34f,MUTED,"D-PAD: NAVEGAR     X: ABRIR     O: VOLTAR");
- box(22,484,148,25,CYAN); label(31,489,.32f,BLACK,selected==0?"JOGAR NA NUVEM":selected==1?"REDE ETHERNET":selected==2?"CONTROLE":"SOBRE");
- label(190,489,.32f,MUTED,"Sergio Lima / Orbita original");
- for(i=0;i<1;i++){}
+ header("JOGOS DA NUVEM");
+ /* Hero inspirado no layout web do Orbita, adaptado para a tela do PS2. */
+ box(18,78,604,158,PANEL); box(18,78,604,4,CYAN);
+ box(360,82,258,150,BLUE); box(390,92,210,130,PANEL2);
+ box(420,104,178,112,BLACK); box(448,112,150,100,BLUE);
+ box(474,120,12,82,CYAN); box(496,132,12,70,WHITE);
+ box(518,114,12,88,AMBER); box(540,142,12,60,CYAN);
+ box(562,126,12,76,WHITE);
+ label(34,94,.30f,CYAN,"DARKZ  |  PS2 EDITION");
+ label(34,120,.78f,WHITE,"JOGOS DA NUVEM");
+ label(34,157,.38f,WHITE,"Sua biblioteca, direto no PlayStation 2");
+ label(34,180,.30f,MUTED,"DEV BUILD - STREAMING EM DESENVOLVIMENTO");
+ box(34,198,166,27,CYAN); label(45,204,.32f,BLACK,"ABRIR BIBLIOTECA");
+ label(18,250,.46f,WHITE,"MAIS JOGADOS NO ORBITA");
+ label(475,254,.25f,MUTED,"CAPAS DEMO");
+ game_card(18,"FORTNITE","DEMO VISUAL",CYAN);
+ game_card(174,"STUMBLE GUYS","DEMO VISUAL",AMBER);
+ game_card(330,"FORZA","DEMO VISUAL",GREEN);
+ game_card(486,"BIBLIOTECA","EM BREVE",CYAN);
+ box(18,400,604,34,PANEL);
+ label(28,410,.28f,MUTED,"D-PAD: NAVEGAR   X: ABRIR   O: VOLTAR");
+ label(414,410,.26f,CYAN,"R3 + START: MENU");
 }
 static void format_ipv4(char *out,const void *address){
  const unsigned char *b=(const unsigned char*)address;
