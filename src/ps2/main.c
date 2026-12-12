@@ -70,8 +70,8 @@ static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,
 static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
 static void header(const char *v){
  box(0,0,640,58,BLACK); box(0,56,640,3,CYAN);
- label(22,14,.72f,WHITE,"ORBITA"); label(122,18,.42f,CYAN,"PS2 EDITION");
- label(490,18,.36f,MUTED,"RELEASE 1.1"); label(24,72,.48f,WHITE,v);
+ label(22,14,.72f,WHITE,"DARKZ"); label(122,18,.42f,CYAN,"XBOX CLOUD CLIENT");
+ label(490,18,.36f,MUTED,"DEV BUILD"); label(24,72,.48f,WHITE,v);
 }
 static void cover(float x,float y,const char *a,const char *b,u64 accent){
  box(x,y,178,190,PANEL2); box(x,y,178,5,accent); box(x+12,y+14,154,98,BLACK);
@@ -86,7 +86,7 @@ static void home(void){
  box(18,100,604,106,PANEL); label(34,118,.72f,WHITE,"SEU HUB DE JOGOS NA NUVEM");
  label(34,157,.40f,MUTED,"Interface nativa para PlayStation 2 Slim");
  label(34,180,.34f,CYAN,"ETHERNET TRASEIRA  |  DUALSHOCK 2  |  OPL");
- cover(22,224,"CLOUD PLAY","EM DESENVOLVIMENTO",CYAN);
+ cover(22,224,"XBOX CLOUD","EM DESENVOLVIMENTO",CYAN);
  cover(231,224,"NETWORK",link_ok?"LINK ATIVO":"VERIFICAR CABO",GREEN);
  cover(440,224,"CONTROLES",pad_ok?"CONTROLE OK":"SEM CONTROLE",AMBER);
  box(18,430,604,44,PANEL); label(30,442,.34f,MUTED,"D-PAD: NAVEGAR     X: ABRIR     O: VOLTAR");
@@ -119,8 +119,8 @@ static void controls_page(void){
 }
 static void about_page(void){
  header("SOBRE"); box(24,112,592,294,PANEL);
- label(44,138,.58f,WHITE,"ORBITA PS2 EDITION");
- label(44,194,.42f,CYAN,"RELEASE 1.1 - INTERFACE GRAFICA");
+ label(44,138,.58f,WHITE,"DARKZ XBOX CLOUD CLIENT");
+ label(44,194,.42f,CYAN,"DEV BUILD - INTERFACE GRAFICA");
  label(44,244,.38f,MUTED,"Port independente inspirado no Orbita Xbox 360.");
  label(44,286,.38f,WHITE,"Criador original: Sergio Lima / sergiolimasks");
  label(44,324,.36f,CYAN,"github.com/Ruanzinh/orbita");
@@ -128,12 +128,12 @@ static void about_page(void){
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void cloud_page(void){
- header("CLOUD PLAY"); box(24,112,592,294,PANEL);
- label(44,142,.58f,WHITE,"CLOUD PLAY");
- label(44,202,.42f,AMBER,"MODULO DE STREAMING EM DESENVOLVIMENTO");
- label(44,252,.38f,MUTED,"Esta versao entrega interface, controle e rede.");
- label(44,286,.38f,MUTED,"Ainda nao inicia jogos nem conecta ao xCloud.");
- label(44,344,.38f,WHITE,"Proxima etapa: gateway, video e audio.");
+ header("XBOX CLOUD"); box(24,112,592,294,PANEL);
+ label(44,142,.58f,WHITE,"XBOX CLOUD");
+ label(44,202,.42f,AMBER,"STREAMING: PROVA DE CONCEITO PENDENTE");
+ label(44,252,.38f,MUTED,"Esta build entrega somente a base nativa do PS2.");
+ label(44,286,.38f,MUTED,"Login Xbox, catalogo e streaming ainda nao estao implementados.");
+ label(44,344,.38f,WHITE,"Etapas: identidade oficial, catalogo e viabilidade de video.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void render(void){
