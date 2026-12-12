@@ -90,7 +90,9 @@ static void game_card(float x,const char *name,const char *sub,u64 accent){
  label(x+8,356,.34f,WHITE,name); label(x+8,374,.25f,MUTED,sub);
 }
 static void home(void){
- header("JOGOS DA NUVEM");
+ box(0,0,640,58,BLACK); box(0,56,640,3,CYAN);
+ label(22,14,.72f,WHITE,"DARKZ"); label(122,18,.42f,CYAN,"PS2 CLOUD HUB");
+ label(450,18,.30f,MUTED,"BIBLIOTECA   ☆   AJUDA");
  /* Hero inspirado no layout web do Orbita, adaptado para a tela do PS2. */
  box(18,78,604,158,PANEL); box(18,78,604,4,CYAN);
  box(360,82,258,150,BLUE); box(390,92,210,130,PANEL2);
