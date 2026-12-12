@@ -14,13 +14,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build with official PS2DEV toolchain container
+      - name: Install official PS2DEV toolchain
+        shell: bash
         run: |
-          docker run --rm \
-            -v "$GITHUB_WORKSPACE:/src" \
-            -w /src/src/ps2 \
-            ps2dev/ps2dev:latest \
-            sh -lc 'apk add --no-cache make && make clean && make'
+          export PS2DEV="$HOME/ps2dev"
+          mkdir -p "$PS2DEV"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/ps2dev.tar.gz" https://github.com/ps2dev/ps2dev/releases/download/latest/ps2dev-ubuntu-latest.tar.gz
+          tar -xzf "$RUNNER_TEMP/ps2dev.tar.gz" --strip-components 1 -C "$PS2DEV"
+          {
+            echo "PS2DEV=$PS2DEV"
+            echo "PS2SDK=$PS2DEV/ps2sdk"
+            echo "GSKIT=$PS2DEV/gsKit"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$PS2DEV/bin"
+            echo "$PS2DEV/ee/bin"
+            echo "$PS2DEV/iop/bin"
+            echo "$PS2DEV/dvp/bin"
+            echo "$PS2DEV/ps2sdk/bin"
+          } >> "$GITHUB_PATH"
+
+      - name: Build PS2 ELF
+        run: make -C src/ps2 clean all
 
       - name: Verify ELF artifact
         run: |
