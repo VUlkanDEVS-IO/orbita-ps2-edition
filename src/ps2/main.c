@@ -1,255 +1,165 @@
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 #include <sifrpc.h>
-#include <debug.h>
-#include <libpad.h>
 #include <kernel.h>
 #include <iopcontrol.h>
 #include <iopheap.h>
 #include <loadfile.h>
 #include <sbv_patches.h>
+#include <libpad.h>
 #include <netman.h>
 #include <ps2ip.h>
-#include <unistd.h>
-#include <string.h>
+#include <gsKit.h>
+#include <dmaKit.h>
+#include <gsToolkit.h>
 
-extern unsigned char DEV9_irx[];
-extern unsigned int size_DEV9_irx;
-extern unsigned char NETMAN_irx[];
-extern unsigned int size_NETMAN_irx;
-extern unsigned char SMAP_irx[];
-extern unsigned int size_SMAP_irx;
-
+extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
+extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
 static unsigned char pad_buffer[256] __attribute__((aligned(64)));
 static struct padButtonStatus pad;
-static t_ip_info network_info;
-static int network_initialized = 0;
-static int network_link_up = 0;
-static int network_dhcp_bound = 0;
-static int network_error = 0;
+static t_ip_info netinfo;
+static GSGLOBAL *gs;
+static GSFONTM *font;
+static int net_ok, link_ok, dhcp_ok, net_error, pad_ok;
+static int page=0, selected=0;
 
-static const char *items[] = {
-    "Iniciar sessao na nuvem",
-    "Diagnostico de controle",
-    "Rede Ethernet",
-    "Sobre o projeto"
-};
+#define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
+#define WHITE COL(245,248,255)
+#define MUTED COL(130,150,180)
+#define CYAN COL(0,205,255)
+#define BLUE COL(25,70,135)
+#define PANEL COL(13,25,47)
+#define PANEL2 COL(20,40,70)
+#define BLACK COL(4,9,20)
+#define GREEN COL(70,220,150)
+#define AMBER COL(255,185,65)
+#define RED COL(245,90,100)
 
-static int network_start(void)
-{
-    struct ip4_addr ip, mask, gateway;
-    int i;
-    int result;
-
-    sceSifInitRpc(0);
-    while (!SifIopReset("", 0)) {}
-    while (!SifIopSync()) {}
-
-    sceSifInitRpc(0);
-    SifLoadFileInit();
-    SifInitIopHeap();
-    sbv_patch_enable_lmb();
-
-    result = SifExecModuleBuffer(DEV9_irx, size_DEV9_irx, 0, NULL, NULL);
-    if (result < 0) return -1;
-
-    result = SifExecModuleBuffer(NETMAN_irx, size_NETMAN_irx, 0, NULL, NULL);
-    if (result < 0) return -2;
-
-    result = SifExecModuleBuffer(SMAP_irx, size_SMAP_irx, 0, NULL, NULL);
-    if (result < 0) return -3;
-
-    if (NetManInit() != 0) return -4;
-
-    ip4_addr_set_zero(&ip);
-    ip4_addr_set_zero(&mask);
-    ip4_addr_set_zero(&gateway);
-
-    if (ps2ipInit(&ip, &mask, &gateway) != 0) return -5;
-
-    memset(&network_info, 0, sizeof(network_info));
-    if (ps2ip_getconfig("sm0", &network_info) < 0) return -6;
-
-    network_info.dhcp_enabled = 1;
-    if (ps2ip_setconfig(&network_info) != 0) return -7;
-
-    network_initialized = 1;
-
-    for (i = 0; i < 20; ++i) {
-        network_link_up =
-            (NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS, NULL, 0, NULL, 0)
-             == NETMAN_NETIF_ETH_LINK_STATE_UP);
-
-        if (ps2ip_getconfig("sm0", &network_info) >= 0) {
-            network_dhcp_bound =
-                network_info.dhcp_enabled &&
-                (network_info.dhcp_status == DHCP_STATE_BOUND);
-        }
-
-        if (network_link_up && network_dhcp_bound) break;
-        usleep(500000);
-    }
-
-    return 0;
+static int start_network(void){
+ struct ip4_addr ip,mask,gw; int r,i;
+ sceSifInitRpc(0); while(!SifIopReset("",0)){} while(!SifIopSync()){}
+ sceSifInitRpc(0); SifLoadFileInit(); SifInitIopHeap(); sbv_patch_enable_lmb();
+ r=SifExecModuleBuffer(DEV9_irx,size_DEV9_irx,0,NULL,NULL); if(r<0)return -1;
+ r=SifExecModuleBuffer(NETMAN_irx,size_NETMAN_irx,0,NULL,NULL); if(r<0)return -2;
+ r=SifExecModuleBuffer(SMAP_irx,size_SMAP_irx,0,NULL,NULL); if(r<0)return -3;
+ if(NetManInit()!=0)return -4;
+ ip4_addr_set_zero(&ip); ip4_addr_set_zero(&mask); ip4_addr_set_zero(&gw);
+ if(ps2ipInit(&ip,&mask,&gw)!=0)return -5;
+ memset(&netinfo,0,sizeof(netinfo));
+ if(!ps2ip_getconfig("sm0",&netinfo))return -6;
+ netinfo.dhcp_enabled=1;
+ if(!ps2ip_setconfig(&netinfo))return -7;
+ net_ok=1;
+ for(i=0;i<20;i++){
+  link_ok=(NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS,NULL,0,NULL,0)==NETMAN_NETIF_ETH_LINK_STATE_UP);
+  if(ps2ip_getconfig("sm0",&netinfo))dhcp_ok=(netinfo.dhcp_enabled && netinfo.dhcp_status==DHCP_STATE_BOUND);
+  if(link_ok && dhcp_ok)break;
+  usleep(500000);
+ }
+ return 0;
 }
-
-static void draw_network_status(void)
-{
-    int link_state = -1;
-
-    scr_clear();
-    scr_printf("\n  REDE ETHERNET - BUILD 003\n");
-    scr_printf("  =========================\n\n");
-
-    if (!network_initialized) {
-        scr_printf("  Inicializacao: FALHOU (%d)\n", network_error);
-        scr_printf("  Verifique o modelo e o adaptador Ethernet.\n");
-        return;
-    }
-
-    link_state = NetManIoctl(NETMAN_NETIF_IOCTL_GET_LINK_STATUS, NULL, 0, NULL, 0);
-    network_link_up = (link_state == NETMAN_NETIF_ETH_LINK_STATE_UP);
-
-    if (ps2ip_getconfig("sm0", &network_info) >= 0) {
-        network_dhcp_bound =
-            network_info.dhcp_enabled &&
-            (network_info.dhcp_status == DHCP_STATE_BOUND);
-    }
-
-    scr_printf("  Driver DEV9/SMAP: INICIALIZADO\n");
-    scr_printf("  Pilha TCP/IP: INICIALIZADA\n");
-    scr_printf("  Cabo/link: %s\n", network_link_up ? "CONECTADO" : "SEM LINK");
-    scr_printf("  DHCP: %s\n", network_dhcp_bound ? "IP OBTIDO" : "AGUARDANDO / FALHOU");
-
-    if (network_dhcp_bound) {
-        scr_printf("\n  IP: %u.%u.%u.%u\n",
-            ip4_addr1((struct ip4_addr *)&network_info.ipaddr),
-            ip4_addr2((struct ip4_addr *)&network_info.ipaddr),
-            ip4_addr3((struct ip4_addr *)&network_info.ipaddr),
-            ip4_addr4((struct ip4_addr *)&network_info.ipaddr));
-        scr_printf("  Mascara: %u.%u.%u.%u\n",
-            ip4_addr1((struct ip4_addr *)&network_info.netmask),
-            ip4_addr2((struct ip4_addr *)&network_info.netmask),
-            ip4_addr3((struct ip4_addr *)&network_info.netmask),
-            ip4_addr4((struct ip4_addr *)&network_info.netmask));
-        scr_printf("  Gateway: %u.%u.%u.%u\n",
-            ip4_addr1((struct ip4_addr *)&network_info.gw),
-            ip4_addr2((struct ip4_addr *)&network_info.gw),
-            ip4_addr3((struct ip4_addr *)&network_info.gw),
-            ip4_addr4((struct ip4_addr *)&network_info.gw));
-    } else {
-        scr_printf("\n  Nenhum endereco DHCP confirmado.\n");
-        scr_printf("  Confira cabo, roteador e DHCP.\n");
-    }
+static void graphics_init(void){
+ gs=gsKit_init_global(); font=gsKit_init_fontm();
+ dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,1<<DMA_CHANNEL_GIF);
+ dmaKit_chan_init(DMA_CHANNEL_GIF); gs->PrimAlphaEnable=GS_SETTING_ON;
+ gsKit_init_screen(gs); gsKit_fontm_upload(gs,font); font->Spacing=0.92f;
+ gsKit_mode_switch(gs,GS_ONESHOT);
 }
-
-static void draw_menu(int selected, int pad_ready)
-{
-    int i;
-
-    scr_clear();
-    scr_printf("\n");
-    scr_printf("  ORBITA PS2 EDITION  |  BUILD 003\n");
-    scr_printf("  =================================\n\n");
-    scr_printf("  PORT NATIVO PARA PLAYSTATION 2\n\n");
-
-    for (i = 0; i < 4; ++i) {
-        scr_printf("  %s %s\n", i == selected ? ">" : " ", items[i]);
-    }
-
-    scr_printf("\n  CONTROLE: %s\n", pad_ready ? "CONECTADO" : "NAO DETECTADO");
-    scr_printf("  ETHERNET: %s\n", network_initialized ?
-        (network_link_up ? "LINK ATIVO" : "DRIVER PRONTO / SEM LINK") : "NAO INICIALIZADA");
-    scr_printf("  DHCP: %s\n", network_dhcp_bound ? "IP OBTIDO" : "PENDENTE");
-    scr_printf("\n  X: selecionar    O: voltar\n");
-    scr_printf("  Streaming: ainda nao implementado\n");
-    scr_printf("\n  Creditos Orbita original: Sergio Lima\n");
+static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,x+w,y+h,1,c);}
+static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
+static void header(const char *v){
+ box(0,0,640,58,BLACK); box(0,56,640,3,CYAN);
+ label(22,14,.72f,WHITE,"ORBITA"); label(122,18,.42f,CYAN,"PS2 EDITION");
+ label(490,18,.36f,MUTED,"RELEASE 1.1"); label(24,72,.48f,WHITE,v);
 }
-
-int main(int argc, char *argv[])
-{
-    int selected = 0;
-    int pad_ready = 0;
-    int previous = 0;
-    int state;
-
-    (void)argc;
-    (void)argv;
-
-    init_scr();
-    scr_clear();
-    scr_printf("\n  ORBITA PS2 EDITION - BUILD 003\n");
-    scr_printf("  Inicializando Ethernet DEV9/SMAP...\n");
-
-    network_error = network_start();
-
-    if (padInit(0) == 1) {
-        if (padPortOpen(0, 0, pad_buffer) != 0) {
-            pad_ready = 1;
-        }
-    }
-
-    draw_menu(selected, pad_ready);
-
-    for (;;) {
-        if (pad_ready) {
-            state = padGetState(0, 0);
-            if (state == PAD_STATE_STABLE && padRead(0, 0, &pad)) {
-                int pressed = (unsigned short)(~pad.btns);
-
-                if ((pressed & PAD_UP) && !(previous & PAD_UP)) {
-                    selected = (selected + 3) % 4;
-                    draw_menu(selected, pad_ready);
-                }
-                if ((pressed & PAD_DOWN) && !(previous & PAD_DOWN)) {
-                    selected = (selected + 1) % 4;
-                    draw_menu(selected, pad_ready);
-                }
-                if ((pressed & PAD_CROSS) && !(previous & PAD_CROSS)) {
-                    if (selected == 2) {
-                        draw_network_status();
-                    } else {
-                        scr_clear();
-                        if (selected == 0) {
-                            scr_printf("\n  SESSAO NA NUVEM\n\n");
-                            scr_printf("  Ainda indisponivel nesta build.\n");
-                            scr_printf("  A rede local e o DHCP estao em teste.\n");
-                        } else if (selected == 1) {
-                            scr_printf("\n  DIAGNOSTICO DO CONTROLE\n\n");
-                            scr_printf("  Estado libpad: %d\n", state);
-                            scr_printf("  Botoes: 0x%04X\n", pad.btns);
-                            scr_printf("  Analogo esquerdo: %u / %u\n", pad.ljoy_h, pad.ljoy_v);
-                            scr_printf("  Analogo direito: %u / %u\n", pad.rjoy_h, pad.rjoy_v);
-                        } else {
-                            scr_printf("\n  ORBITA PS2 EDITION\n\n");
-                            scr_printf("  Build 003 - rede DEV9/SMAP e DHCP\n");
-                            scr_printf("  Projeto independente de portabilidade.\n");
-                            scr_printf("  Orbita original: Sergio Lima\n");
-                            scr_printf("  https://github.com/Ruanzinh/orbita\n");
-                        }
-                    }
-
-                    scr_printf("\n  Pressione CIRCULO para voltar.\n");
-                    for (;;) {
-                        if (padGetState(0, 0) == PAD_STATE_STABLE &&
-                            padRead(0, 0, &pad)) {
-                            int now = (unsigned short)(~pad.btns);
-                            if ((now & PAD_CIRCLE) && !(previous & PAD_CIRCLE)) {
-                                previous = now;
-                                break;
-                            }
-                            previous = now;
-                        }
-                        usleep(16000);
-                    }
-                    draw_menu(selected, pad_ready);
-                }
-                previous = pressed;
-            } else if (state != PAD_STATE_STABLE) {
-                pad_ready = 0;
-                draw_menu(selected, pad_ready);
-            }
-        }
-        usleep(16000);
-    }
-
-    return 0;
+static void cover(float x,float y,const char *a,const char *b,u64 accent){
+ box(x,y,178,190,PANEL2); box(x,y,178,5,accent); box(x+12,y+14,154,98,BLACK);
+ box(x+20,y+22,138,82,BLUE); box(x+20,y+22,138,4,accent);
+ box(x+32,y+39,9,47,accent); box(x+48,y+50,9,36,CYAN);
+ box(x+64,y+42,9,44,WHITE); box(x+80,y+32,9,54,accent);
+ box(x+96,y+48,9,38,CYAN); box(x+112,y+39,9,47,WHITE);
+ label(x+13,y+126,.46f,WHITE,a); label(x+13,y+151,.32f,MUTED,b);
+}
+static void home(void){
+ int i; header("CENTRAL");
+ box(18,100,604,106,PANEL); label(34,118,.72f,WHITE,"SEU HUB DE JOGOS NA NUVEM");
+ label(34,157,.40f,MUTED,"Interface nativa para PlayStation 2 Slim");
+ label(34,180,.34f,CYAN,"ETHERNET TRASEIRA  |  DUALSHOCK 2  |  OPL");
+ cover(22,224,"CLOUD PLAY","EM DESENVOLVIMENTO",CYAN);
+ cover(231,224,"NETWORK",link_ok?"LINK ATIVO":"VERIFICAR CABO",GREEN);
+ cover(440,224,"CONTROLES",pad_ok?"CONTROLE OK":"SEM CONTROLE",AMBER);
+ box(18,430,604,44,PANEL); label(30,442,.34f,MUTED,"D-PAD: NAVEGAR     X: ABRIR     O: VOLTAR");
+ box(22,484,148,25,CYAN); label(31,489,.32f,BLACK,selected==0?"JOGAR NA NUVEM":selected==1?"REDE ETHERNET":selected==2?"CONTROLE":"SOBRE");
+ label(190,489,.32f,MUTED,"Sergio Lima / Orbita original");
+ for(i=0;i<1;i++){}
+}
+static void network_page(void){
+ char s[80]; header("DIAGNOSTICO ETHERNET"); box(24,112,592,294,PANEL);
+ label(44,132,.52f,WHITE,"DEV9 / SMAP / TCP-IP");
+ label(44,178,.40f,MUTED,"Driver"); label(330,178,.40f,net_ok?GREEN:RED,net_ok?"INICIALIZADO":"FALHOU");
+ label(44,216,.40f,MUTED,"Cabo / link"); label(330,216,.40f,link_ok?GREEN:AMBER,link_ok?"CONECTADO":"SEM LINK");
+ label(44,254,.40f,MUTED,"DHCP"); label(330,254,.40f,dhcp_ok?GREEN:AMBER,dhcp_ok?"IP RECEBIDO":"AGUARDANDO");
+ if(dhcp_ok){
+  sprintf(s,"IP: %u.%u.%u.%u",ip4_addr1((struct ip4_addr*)&netinfo.ipaddr),ip4_addr2((struct ip4_addr*)&netinfo.ipaddr),ip4_addr3((struct ip4_addr*)&netinfo.ipaddr),ip4_addr4((struct ip4_addr*)&netinfo.ipaddr));
+  label(44,302,.42f,WHITE,s);
+  sprintf(s,"GATEWAY: %u.%u.%u.%u",ip4_addr1((struct ip4_addr*)&netinfo.gw),ip4_addr2((struct ip4_addr*)&netinfo.gw),ip4_addr3((struct ip4_addr*)&netinfo.gw),ip4_addr4((struct ip4_addr*)&netinfo.gw));
+  label(44,340,.42f,WHITE,s);
+ }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,302,.38f,MUTED,s);label(44,340,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
+ label(44,380,.32f,CYAN,"OPL e a rede do aplicativo sao camadas separadas.");
+ label(28,442,.38f,MUTED,"O: VOLTAR");
+}
+static void controls_page(void){
+ char s[80]; header("CONTROLE DUALSHOCK 2"); box(24,112,592,294,PANEL);
+ label(44,138,.52f,WHITE,pad_ok?"CONTROLE DETECTADO":"CONTROLE NAO DETECTADO");
+ sprintf(s,"BOTOES: 0x%04X",pad.btns); label(44,210,.42f,WHITE,s);
+ sprintf(s,"ANALOGICO ESQ: %u / %u",pad.ljoy_h,pad.ljoy_v); label(44,258,.42f,WHITE,s);
+ sprintf(s,"ANALOGICO DIR: %u / %u",pad.rjoy_h,pad.rjoy_v); label(44,306,.42f,WHITE,s);
+ label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
+}
+static void about_page(void){
+ header("SOBRE"); box(24,112,592,294,PANEL);
+ label(44,138,.58f,WHITE,"ORBITA PS2 EDITION");
+ label(44,194,.42f,CYAN,"RELEASE 1.1 - INTERFACE GRAFICA");
+ label(44,244,.38f,MUTED,"Port independente inspirado no Orbita Xbox 360.");
+ label(44,286,.38f,WHITE,"Criador original: Sergio Lima / sergiolimasks");
+ label(44,324,.36f,CYAN,"github.com/Ruanzinh/orbita");
+ label(44,370,.34f,AMBER,"Streaming xCloud ainda nao implementado.");
+ label(28,442,.38f,MUTED,"O: VOLTAR");
+}
+static void cloud_page(void){
+ header("CLOUD PLAY"); box(24,112,592,294,PANEL);
+ label(44,142,.58f,WHITE,"CLOUD PLAY");
+ label(44,202,.42f,AMBER,"MODULO DE STREAMING EM DESENVOLVIMENTO");
+ label(44,252,.38f,MUTED,"Esta versao entrega interface, controle e rede.");
+ label(44,286,.38f,MUTED,"Ainda nao inicia jogos nem conecta ao xCloud.");
+ label(44,344,.38f,WHITE,"Proxima etapa: gateway, video e audio.");
+ label(28,442,.38f,MUTED,"O: VOLTAR");
+}
+static void render(void){
+ gsKit_clear(gs,BLACK);
+ if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else about_page();
+ gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
+}
+int main(int argc,char **argv){
+ int previous=0,state,pressed; (void)argc;(void)argv;
+ net_error=start_network(); graphics_init();
+ if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
+ render();
+ for(;;){
+  if(pad_ok){
+   state=padGetState(0,0);
+   if(state==PAD_STATE_STABLE && padRead(0,0,&pad)){
+    pressed=(unsigned short)(~pad.btns);
+    if(page==0){
+     if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
+     if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))selected=(selected+1)%4;
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=selected+1;
+    }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
+    previous=pressed; render();
+   }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
+  }
+  usleep(16000);
+ }
+ return 0;
 }
