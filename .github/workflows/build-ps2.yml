@@ -29,6 +29,12 @@ jobs:
             echo "$PS2DEV/dvp/bin"
             echo "$PS2DEV/ps2sdk/bin"
           } >> "$GITHUB_PATH"
+      - name: Build and install gsKit graphics library
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/ps2dev/gsKit.git "$GSKIT"
+          make -C "$GSKIT"
+          make -C "$GSKIT" install
       - name: Build
         run: make -C src/ps2 clean all
       - name: Verify MIPS ELF
