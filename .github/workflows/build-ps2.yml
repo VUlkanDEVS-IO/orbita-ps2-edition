@@ -36,6 +36,11 @@ jobs:
           git clone --depth 1 https://github.com/ps2dev/gsKit.git "$GSKIT"
           make -C "$GSKIT"
           make -C "$GSKIT" install
+      - name: Download and convert Orbita-style game artwork
+        run: |
+          python3 -m pip install --user --upgrade Pillow
+          python3 tools/fetch_covers.py
+          test -s src/ps2/game_art.c
       - name: Build DARKZ
         run: make -C src/ps2 clean all
       - name: Verify MIPS ELF
