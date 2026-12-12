@@ -22,7 +22,7 @@ static t_ip_info netinfo;
 static GSGLOBAL *gs;
 static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, net_error, pad_ok;
-static int page=0, selected=0;
+static int page=0, selected=0, quick_selected=0, quick_return_page=0;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
 #define WHITE COL(245,248,255)
@@ -94,6 +94,10 @@ static void home(void){
  label(190,489,.32f,MUTED,"Sergio Lima / Orbita original");
  for(i=0;i<1;i++){}
 }
+static void format_ipv4(char *out,const void *address){
+ const unsigned char *b=(const unsigned char*)address;
+ sprintf(out,"%u.%u.%u.%u",b[0],b[1],b[2],b[3]);
+}
 static void network_page(void){
  char s[80]; header("DIAGNOSTICO ETHERNET"); box(24,112,592,294,PANEL);
  label(44,132,.52f,WHITE,"DEV9 / SMAP / TCP-IP");
@@ -101,10 +105,8 @@ static void network_page(void){
  label(44,216,.40f,MUTED,"Cabo / link"); label(330,216,.40f,link_ok?GREEN:AMBER,link_ok?"CONECTADO":"SEM LINK");
  label(44,254,.40f,MUTED,"DHCP"); label(330,254,.40f,dhcp_ok?GREEN:AMBER,dhcp_ok?"IP RECEBIDO":"AGUARDANDO");
  if(dhcp_ok){
-  sprintf(s,"IP: %u.%u.%u.%u",ip4_addr1((struct ip4_addr*)&netinfo.ipaddr),ip4_addr2((struct ip4_addr*)&netinfo.ipaddr),ip4_addr3((struct ip4_addr*)&netinfo.ipaddr),ip4_addr4((struct ip4_addr*)&netinfo.ipaddr));
-  label(44,302,.42f,WHITE,s);
-  sprintf(s,"GATEWAY: %u.%u.%u.%u",ip4_addr1((struct ip4_addr*)&netinfo.gw),ip4_addr2((struct ip4_addr*)&netinfo.gw),ip4_addr3((struct ip4_addr*)&netinfo.gw),ip4_addr4((struct ip4_addr*)&netinfo.gw));
-  label(44,340,.42f,WHITE,s);
+  format_ipv4(s,&netinfo.ipaddr); label(44,302,.42f,WHITE,"IP:"); label(110,302,.42f,WHITE,s);
+  format_ipv4(s,&netinfo.gw); label(44,340,.42f,WHITE,"GATEWAY:"); label(180,340,.42f,WHITE,s);
  }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,302,.38f,MUTED,s);label(44,340,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
  label(44,380,.32f,CYAN,"OPL e a rede do aplicativo sao camadas separadas.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
@@ -118,14 +120,16 @@ static void controls_page(void){
  label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void quick_page(void){
- header("MENU RAPIDO DARKZ");
+ const char *items[4]={"XBOX CLOUD","REDE ETHERNET","CONTROLE","SOBRE DARKZ"};
+ int i; header("MENU RAPIDO DARKZ");
  box(24,112,592,294,PANEL);
- label(44,142,.58f,WHITE,"DARKZ QUICK MENU");
- label(44,204,.44f,CYAN,"X  ABRIR XBOX CLOUD");
- label(44,250,.38f,MUTED,"Atalho: R3 + START");
- label(44,292,.38f,MUTED,"O  FECHAR MENU");
- label(44,350,.34f,AMBER,"Conta e jogos na nuvem: em desenvolvimento.");
- label(28,442,.38f,MUTED,"O: VOLTAR");
+ label(44,138,.58f,WHITE,"DARKZ QUICK MENU");
+ for(i=0;i<4;i++){
+  if(i==quick_selected)box(38,180+i*48,552,40,BLUE);
+  label(54,188+i*48,.40f,i==quick_selected?CYAN:WHITE,items[i]);
+ }
+ label(44,390,.32f,MUTED,"D-PAD: NAVEGAR   X: ABRIR   O: FECHAR");
+ label(44,420,.30f,AMBER,"Atalho global: R3 + START");
 }
 static void about_page(void){
  header("SOBRE"); box(24,112,592,294,PANEL);
@@ -152,7 +156,7 @@ static void render(void){
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
- int previous=0,state,pressed; (void)argc;(void)argv;
+ int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
  net_error=start_network(); graphics_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
@@ -161,14 +165,20 @@ int main(int argc,char **argv){
    state=padGetState(0,0);
    if(state==PAD_STATE_STABLE && padRead(0,0,&pad)){
     pressed=(unsigned short)(~pad.btns);
-    if(page==0){
-     if((pressed&PAD_R3)&&(pressed&PAD_START)&&!((previous&PAD_R3)&&(previous&PAD_START)))page=5;
-     else if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
+    combo=((pressed&PAD_R3)!=0)&&((pressed&PAD_START)!=0);
+    combo_previous=((previous&PAD_R3)!=0)&&((previous&PAD_START)!=0);
+    if(combo && !combo_previous){
+     if(page==5)page=quick_return_page;
+     else{quick_return_page=page;page=5;}
+    }else if(page==5){
+     if((pressed&PAD_UP)&&!(previous&PAD_UP))quick_selected=(quick_selected+3)%4;
+     if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))quick_selected=(quick_selected+1)%4;
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=quick_selected+1;
+     if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=quick_return_page;
+    }else if(page==0){
+     if((pressed&PAD_UP)&&!(previous&PAD_UP))selected=(selected+3)%4;
      if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))selected=(selected+1)%4;
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=selected+1;
-    }else if(page==5){
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=1;
-     if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
