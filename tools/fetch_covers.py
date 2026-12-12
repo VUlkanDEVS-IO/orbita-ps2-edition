@@ -52,7 +52,7 @@ def fetch_steam_asset(app, filename, required=True):
         except Exception as exc:
             errors.append(f"{url}: {exc}")
     if required:
-        raise RuntimeError("Could not fetch Steam artwork for app " + app + "\\n" + "\\n".join(errors))
+        raise RuntimeError("Could not fetch Steam artwork for app " + app + "\n" + "\n".join(errors))
     print(f"Optional hero unavailable for app {app}; using cover art.")
     return None
 
@@ -84,7 +84,7 @@ def c_array(name, values):
     for i in range(0, len(values), 12):
         lines.append("    " + ", ".join(f"0x{v:04x}" for v in values[i:i+12]) + ",")
     lines.append("};")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def main():
     chunks = [
@@ -114,7 +114,7 @@ def main():
                   ", ".join(hero_names) + "};")
     chunks.append("const char *darkz_art_titles[DARKZ_ART_COUNT] = {" +
                   ", ".join('"' + t.replace('"', '') + '"' for t in titles) + "};")
-    OUT.write_text("\\n\\n".join(chunks) + "\\n", encoding="utf-8")
+    OUT.write_text("\n\n".join(chunks) + "\n", encoding="utf-8")
     print(f"Wrote {OUT}")
 
 if __name__ == "__main__":
