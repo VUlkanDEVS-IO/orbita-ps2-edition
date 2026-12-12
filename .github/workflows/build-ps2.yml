@@ -20,7 +20,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" \
             -w /src/src/ps2 \
             ps2dev/ps2dev:latest \
-            sh -lc 'make clean && make'
+            sh -lc 'apk add --no-cache make && make clean && make'
 
       - name: Verify ELF artifact
         run: |
