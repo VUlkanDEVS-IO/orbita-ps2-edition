@@ -21,9 +21,12 @@ Build a native MIPS R5900 PlayStation 2 ELF with PS2SDK. This milestone verifies
 
 ## Build
 
-GitHub Actions uses the official `ps2dev/ps2dev:latest` container image:
+GitHub Actions downloads the official prebuilt PS2DEV Ubuntu toolchain release:
 
 ```sh
+export PS2DEV="$HOME/ps2dev"
+export PS2SDK="$PS2DEV/ps2sdk"
+export PATH="$PS2DEV/bin:$PS2DEV/ee/bin:$PS2DEV/iop/bin:$PS2DEV/dvp/bin:$PS2SDK/bin:$PATH"
 cd src/ps2
 make clean
 make
