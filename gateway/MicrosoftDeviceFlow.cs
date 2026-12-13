@@ -104,7 +104,8 @@ internal sealed class MicrosoftDeviceFlow : IDisposable
         Status = "Sessão Microsoft renovada; vínculo Xbox ainda não validado";
         return true;
     }
-\n    public string? GetAccessTokenForInProcessUse() => _accessToken;
+
+    public string? GetAccessTokenForInProcessUse() => _accessToken;
     public void Dispose() => _http.Dispose();
 }
 internal static class TokenVault
