@@ -265,10 +265,10 @@ int dtls_srtp_encrypt_rctp_packet(DtlsSrtp* dtls_srtp, uint8_t* packet, int* byt
 }''')
 
 # ---------------------------------------------------------- peer_connection.c
-edit('peer_connection.c', '''  uint32_t rtcp_last_sr_lsr;
-  uint32_t rtcp_last_sr_time;
-};''', '''  uint32_t rtcp_last_sr_lsr;
-  uint32_t rtcp_last_sr_time;
+edit('peer_connection.c', '''  uint32_t remote_assrc;
+  uint32_t remote_vssrc;
+};''', '''  uint32_t remote_assrc;
+  uint32_t remote_vssrc;
 
   /* [XC360] */
   uint32_t srtp_errors;
