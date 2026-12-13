@@ -825,8 +825,8 @@ void xcc_config_defaults(xcc_config_t *c) {
     memset(c, 0, sizeof(*c));
     c->market = "BR";
     c->language = "pt-BR";
-    c->max_covers = 64;      /* 64 x 186 KB = ~12 MB */
-    c->max_heroes = 2;       /* v0.20.0: 2 x 3,7 MB (1280x720); o foco + o anterior */
+    c->max_covers = 4;       /* PS2: keep the EE memory budget small */
+    c->max_heroes = 1;       /* PS2: one 640x360 hero in RAM */
     c->bg_pace_ms = 250;
     c->mru_max = 25;
 }
