@@ -36,8 +36,9 @@ while read -r src obj; do "$CC" "${MBEDFLAGS[@]}" -c "$src" -o "$obj"; done < "$
 "$AR" rcs "$ROOT/lib/libmbedtls-xcwebrtc.a" "$ROOT"/obj/mbedtls/*.o
 # libsrtp native AES-ICM/HMAC-SHA1 backend (no OpenSSL or extra crypto provider).
 SRTP="$SRC/libsrtp"
-# PS2SDK newlib aliases uint32_t to unsigned long; keep pointer parameters exact.
-sed -i -e "s/unsigned int tmp_len/uint32_t tmp_len/g" -e "s/unsigned int enc_octet_len/uint32_t enc_octet_len/g" "$SRTP/srtp/srtp.c"
+# PS2SDK newlib uses uint32_t as unsigned long; keep libsrtp declarations consistent.
+sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/srtp/srtp.c"
+sed -i -e "s/unsigned int ssrc/uint32_t ssrc/g" "$SRTP/include/srtp.h"
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
