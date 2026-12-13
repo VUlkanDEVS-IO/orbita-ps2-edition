@@ -1,8 +1,8 @@
 /*
- * ORBITA GS-only video diagnostic.
- * No IOP, USB, storage, network, audio, or controller initialization.
- * All labels use the same readable font scale to avoid the tiny subtitle
- * from the previous diagnostic being mistaken for a failed video test.
+ * ORBITA SAFE PS2 VIDEO TEST
+ * Graphics-only test. No IOP reset, USB, filesystem, memory card,
+ * network, audio, controller, config loading, or file operations.
+ * The program only initializes GS/DMA and draws to the video display.
  */
 #include <unistd.h>
 #include <gsKit.h>
@@ -24,6 +24,7 @@ static void text(float x, float y, const char *value, u64 color)
 
 int main(void)
 {
+    unsigned int frame = 0;
     gs = gsKit_init_global();
     if (!gs) for (;;) usleep(100000);
 
@@ -41,20 +42,23 @@ int main(void)
     gsKit_mode_switch(gs, GS_ONESHOT);
 
     for (;;) {
+        float bar_x = 40.0f + (float)(frame % 520);
         gsKit_clear(gs, BG);
         gsKit_prim_sprite(gs, 24.0f, 24.0f, 616.0f, 72.0f, 1, PANEL);
         gsKit_prim_sprite(gs, 24.0f, 82.0f, 616.0f, 87.0f, 1, CYAN);
         gsKit_prim_sprite(gs, 24.0f, 112.0f, 616.0f, 400.0f, 1, PANEL);
 
         text(218.0f, 34.0f, "ORBITA", WHITE);
-        text(150.0f, 145.0f, "PS2 VIDEO TEST", CYAN);
+        text(150.0f, 145.0f, "SAFE PS2 TEST", CYAN);
         text(150.0f, 215.0f, "GRAPHICS: ACTIVE", WHITE);
-        text(150.0f, 285.0f, "GS DISPLAY RUNNING", WHITE);
-        text(150.0f, 355.0f, "BUILD 296 - VIDEO ONLY", CYAN);
+        text(150.0f, 285.0f, "NO USB OR FILE ACCESS", WHITE);
+        text(150.0f, 355.0f, "SAFE BUILD 1 - GS ONLY", CYAN);
+        gsKit_prim_sprite(gs, bar_x, 382.0f, bar_x + 40.0f, 390.0f, 1, CYAN);
 
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
         gsKit_TexManager_nextFrame(gs);
+        ++frame;
         usleep(16000);
     }
     return 0;
