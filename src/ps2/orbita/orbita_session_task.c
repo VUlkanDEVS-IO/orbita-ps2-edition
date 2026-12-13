@@ -11,8 +11,8 @@ static unsigned char g_stack[128*1024] __attribute__((aligned(16)));
 static int g_tid=-1;
 static char g_title_id[48],g_title_name[64];
 static orbita_session_status_t g_status;
-static void lock_state(void){CpuSuspendIntr(&g_intr_state);}
-static void unlock_state(void){CpuResumeIntr(g_intr_state);}
+static void lock_state(void){g_intr_state=DIntr();}
+static void unlock_state(void){if(g_intr_state)EIntr();}
 static void set_status(const char *state,const char *msg){
  lock_state();snprintf(g_status.state,sizeof(g_status.state),"%s",state?state:"");
  snprintf(g_status.message,sizeof(g_status.message),"%s",msg?msg:"");unlock_state();
