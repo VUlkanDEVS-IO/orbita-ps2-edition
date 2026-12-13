@@ -5,7 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 extern void orbita_ps2_cancel(int value);
-static int g_intr_state;\nstatic volatile int g_running,g_cancel;
+static int g_intr_state;
+static volatile int g_running,g_cancel;
 static unsigned char g_stack[128*1024] __attribute__((aligned(16)));
 static int g_tid=-1;
 static char g_title_id[48],g_title_name[64];
