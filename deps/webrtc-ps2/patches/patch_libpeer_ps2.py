@@ -10,6 +10,9 @@ def edit(path,old,new):
 edit("peer_connection.c",
 """  uint32_t remote_assrc;
   uint32_t remote_vssrc;
+  uint32_t rtcp_last_sr_lsr;
+  uint32_t rtcp_last_sr_time;
+  uint32_t srtp_errors; /* PS2/Orbita diagnostics */
 };""",
 """  uint32_t remote_assrc;
   uint32_t remote_vssrc;
@@ -20,7 +23,7 @@ uint32_t peer_connection_get_srtp_errors(PeerConnection* pc) {
   return pc ? pc->srtp_errors : 0;
 }""")
 edit("peer_connection.h",
-"""int peer_connection_get_state(PeerConnection* pc);""",
+"""PeerConnectionState peer_connection_get_state(PeerConnection* pc);""",
 """int peer_connection_get_state(PeerConnection* pc);
 uint32_t peer_connection_get_srtp_errors(PeerConnection* pc);
 void sctp_usrsctp_handle_timers(uint32_t elapsed_ms);""")
