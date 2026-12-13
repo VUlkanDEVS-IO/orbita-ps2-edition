@@ -62,9 +62,9 @@ int xcw_local_ipv4(uint32_t *ip){
  *ip=ntohl(info.ipaddr.addr);return *ip?0:-1;
 }
 int xcw_resolve(const char *host,uint32_t *ip){
- struct hostent *he;struct in_addr a;
+ struct hostent *he;ip4_addr_t a;
  if(!host||!ip)return -1;
- if(inet_aton(host,&a)){*ip=ntohl(a.s_addr);return 0;}
+ if(ip4addr_aton(host,&a)){*ip=ntohl(a.addr);return 0;}
  he=gethostbyname(host);if(!he||!he->h_addr_list||!he->h_addr_list[0])return -1;
  *ip=ntohl(*(uint32_t*)he->h_addr_list[0]);return 0;
 }
