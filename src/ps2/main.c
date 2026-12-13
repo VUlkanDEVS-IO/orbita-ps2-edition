@@ -4,9 +4,7 @@
 #include <sifrpc.h>
 #include <kernel.h>
 #include <iopcontrol.h>
-#include <iopheap.h>
 #include <loadfile.h>
-#include <sbv_patches.h>
 #include <libpad.h>
 #include <netman.h>
 #include <ps2ip.h>
@@ -58,15 +56,15 @@ static void format_ipv4(char *out,const void *address);
 
 static int prepare_iop(void){
  /*
-  * OPL launched this ELF from mass: USB storage. Do NOT reset the IOP here:
-  * that would tear down the IOP-side USB mass-storage stack that OPL used
-  * to load us. Keep the resident OPL IOP environment and initialize only
-  * the RPC/loadfile/heap interfaces needed by this application.
+  * OPL launched this ELF from mass: USB storage. Preserve its resident IOP
+  * and USB mass-storage modules exactly as OPL left them.
+  *
+  * This diagnostic build does not load IRX modules or use persistent storage,
+  * so do not initialize the IOP heap, loadfile service, or LMB patches here.
+  * Those operations are unnecessary for the graphics/controller test and
+  * could disturb OPL's resident environment on some console/OPL combinations.
   */
  sceSifInitRpc(0);
- SifLoadFileInit();
- SifInitIopHeap();
- sbv_patch_enable_lmb();
  iop_ready=1;
  return 0;
 }
