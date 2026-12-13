@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <kernel.h>
 
 #include "peer.h"
 #include "peer_connection.h"
@@ -64,7 +65,6 @@ struct xcw {
      * one seqlock per index, single writer per index. present = indices
      * that ever got a frame (pad 0 always: player 1 heartbeat); announced =
      * told to xCloud with gamepadChanged (0 goes in the handshake). */
-    volatile uint32_t pad_seq[XCW_MAX_PADS];
     xcp_gamepad_t pad_shared[XCW_MAX_PADS];
     volatile uint32_t pad_present;
     uint32_t pad_announced;
@@ -502,26 +502,19 @@ static void on_pc_state(PeerConnectionState state, void *user) {
 /* ---------------------------------------------------------------- input */
 
 static void read_pad(xcw_t *x, int i, xcp_gamepad_t *out) {
-    for (;;) {
-        uint32_t s1 = x->pad_seq[i];
-        __atomic_thread_fence(__ATOMIC_SEQ_CST);
-        if (s1 & 1) continue;
-        memcpy(out, &x->pad_shared[i], sizeof(*out));
-        __atomic_thread_fence(__ATOMIC_SEQ_CST);
-        if (x->pad_seq[i] == s1) return;
-    }
+    int state = DIntr();
+    memcpy(out, &x->pad_shared[i], sizeof(*out));
+    if (state) EIntr();
 }
 
 void xcw_set_gamepad(xcw_t *x, const xcp_gamepad_t *pad) {
     /* capture-rtp input_udp_loop: an index out of range is player 1 */
     int i = pad->index < XCW_MAX_PADS ? pad->index : 0;
-    x->pad_seq[i]++;
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    int state = DIntr();
     memcpy(&x->pad_shared[i], pad, sizeof(*pad));
     x->pad_shared[i].index = (uint8_t)i;
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
-    x->pad_seq[i]++;
-    if (!(x->pad_present & (1u << i))) __atomic_fetch_or(&x->pad_present, 1u << i, __ATOMIC_SEQ_CST);
+    x->pad_present |= (1u << i);
+    if (state) EIntr();
 }
 
 /* capture-rtp input_send_loop (v0.19, per pad) as a non-blocking step: a pad
@@ -538,7 +531,9 @@ static void input_step(xcw_t *x, uint64_t now) {
         return;
     }
     if (now < x->next_input_ms) return;
+    int intr_state = DIntr();
     uint32_t present = x->pad_present;
+    if (intr_state) EIntr();
     for (int i = 1; i < XCW_MAX_PADS; i++) {
         uint32_t bit = 1u << i;
         if ((present & bit) && !(x->pad_announced & bit)) {
