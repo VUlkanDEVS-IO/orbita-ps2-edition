@@ -66,13 +66,13 @@ edit("utils.c",
 # PS2SDK's lwIP is IPv4-only; libpeer's default Address embeds an IPv6
 # sockaddr and uses inet_pton/inet_ntop, which PS2SDK does not provide.
 edit("address.c",
-"""#include "utils.h"""",
-"""#include "utils.h"
+'''#include "utils.h"''',
+'''#include "utils.h"
 #if defined(__PS2__)
 #include <tcpip.h>
 extern int libcglue_inet_aton(const char *cp, ip4_addr_t *addr);
 extern char *libcglue_inet_ntoa(const ip4_addr_t *addr);
-#endif""")
+#endif''')
 edit("address.h",
 """#define ADDRSTRLEN INET6_ADDRSTRLEN""",
 """#if defined(__PS2__)
