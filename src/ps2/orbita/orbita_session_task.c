@@ -53,6 +53,7 @@ static void session_thread(void *arg){
  }
 stopped:
  set_status("STOPPING","Encerrando sessao xCloud...");
+ orbita_ps2_cancel(0);
  xs_stop(&session);
  xs_creds_free(&creds);
  lock_state();g_status.result=0;g_status.done=1;g_status.running=0;snprintf(g_status.state,sizeof(g_status.state),"IDLE");unlock_state();
