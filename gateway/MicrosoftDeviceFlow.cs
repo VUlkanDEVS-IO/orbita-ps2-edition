@@ -120,4 +120,26 @@ internal static class TokenVault
             System.Security.Cryptography.DataProtectionScope.CurrentUser);
         File.WriteAllBytes(Path.Combine(Folder, "refresh.dpapi"), bytes);
     }
+
+    public static string? LoadRefreshToken()
+    {
+        var path = Path.Combine(Folder, "refresh.dpapi");
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            var clear = System.Security.Cryptography.ProtectedData.Unprotect(
+                bytes, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return System.Text.Encoding.UTF8.GetString(clear);
+        }
+        catch (System.Security.Cryptography.CryptographicException) { DeleteRefreshToken(); return null; }
+        catch (IOException) { return null; }
+    }
+
+    public static void DeleteRefreshToken()
+    {
+        try { File.Delete(Path.Combine(Folder, "refresh.dpapi")); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
 }
