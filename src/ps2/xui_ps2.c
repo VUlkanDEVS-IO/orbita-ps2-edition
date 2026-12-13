@@ -42,7 +42,7 @@ static void upload(GSGLOBAL *gs,GSTEXTURE *t,const uint16_t *p,int w,int h){
  if(!aligned){t->Vram=GSKIT_ALLOC_ERROR;t->Mem=NULL;return;}
 
  memcpy(aligned,p,bytes);
- t->Mem=aligned;
+ t->Mem=(u32*)aligned;
  gsKit_texture_upload(gs,t);
  /* gsKit_texture_send waits for GIF DMA to finish before returning. */
  free(aligned);
