@@ -13,7 +13,7 @@ This file tracks upstream and third-party components used by ORBITA PS2 EDITION.
   not include the Xbox 360/Xenos framebuffer code.
 - Adaptation notes: `docs/ORBITA_XUI_PORT.md`.
 
-The original author and upstream project are credited in the adapted source.
+The original author and upstream project are credited in the adapted source.\n\nThe following Orbita modules are imported/adapted under GPL-3.0: `login/xbox_auth.c`, `login/login_flow.c`, `login/https.c`, `login/http_parse.c`, `login/cjson/cJSON.c`, `catalog/xc_catalog.c`, `catalog/xcc_image.c`, and `catalog/stb_image.h`. PS2-specific replacements are in `login/xc_port_ps2.c`, `catalog/xcc_port_ps2.c`, and `orbita_login_task.c`. Preserve upstream copyright notices.\n\n## mbedTLS\n\n- Project: Mbed TLS — https://github.com/Mbed-TLS/mbedtls\n- Version used by CI: 3.4.0\n- License: Apache-2.0 (see upstream repository).\n- PS2 profile: `deps/mbedtls-ps2/orbita_ps2_mbedtls_config.h`; built from upstream sources in GitHub Actions.
 The repository remains GPL-3.0. Preserve these notices and provide the
 corresponding source when distributing binaries, as required by GPL-3.0.
 
