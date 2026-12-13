@@ -123,6 +123,28 @@ edit('netinet/sctp_os_userspace.h', '''#if defined(INET) || defined(INET6)
 #include <ifaddrs.h>
 #endif''')
 
+edit('netinet/sctp_userspace.c', '''sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
+{
+#if defined(INET) || defined(INET6)''', '''sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
+{
+#if defined(__PS2__)
+\t/* AF_CONN uses the PS2 Ethernet adapter; no POSIX ifreq/ioctl API. */
+\t(void)if_index;
+\treturn 1500;
+#else
+#if defined(INET) || defined(INET6)''')
+
+edit('netinet/sctp_userspace.c', '''\treturn (mtu);
+}
+#endif
+
+#if defined(__native_client__)''', '''\treturn (mtu);
+#endif /* !__PS2__ */
+}
+#endif
+
+#if defined(__native_client__)''')
+
 edit('netinet/sctp_bsd_addr.c', '''#elif defined(__Userspace__)
 static void
 sctp_init_ifns_for_vrf(int vrfid)''', '''#elif defined(__Userspace__) && !defined(__PS2__)
