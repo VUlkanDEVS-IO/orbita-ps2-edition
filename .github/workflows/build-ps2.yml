@@ -1,7 +1,7 @@
 name: Build ORBITA PS2
 on:
   push:
-    branches: [main]
+    branches: [main, test/minimal-orbita-video]
   pull_request:
     branches: [main]
   workflow_dispatch:
