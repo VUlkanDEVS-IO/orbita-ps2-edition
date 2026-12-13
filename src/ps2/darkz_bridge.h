@@ -7,5 +7,7 @@ void darkz_bridge_poll(void);
 int darkz_bridge_connected(void);
 const char *darkz_bridge_address(void);
 const char *darkz_bridge_status(void);
+int darkz_bridge_volume(void);
+int darkz_bridge_brightness(void);
 
 #endif
