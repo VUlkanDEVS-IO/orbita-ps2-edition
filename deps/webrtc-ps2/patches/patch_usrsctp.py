@@ -133,6 +133,26 @@ struct ip {
 #include <netinet/ip.h>
 #endif''')
 
+edit('netinet/sctp_os_userspace.h', '''#include <pthread.h>
+
+typedef pthread_mutex_t userland_mutex_t;''', '''#include <pthread.h>
+#if defined(__PS2__)
+/* PS2 pthread glue has mutexes but no POSIX rwlock implementation.
+ * SCTP's read/write locks are safely serialized through the same mutex. */
+#define pthread_rwlock_t pthread_mutex_t
+#define pthread_rwlockattr_t pthread_mutexattr_t
+#define pthread_rwlockattr_init pthread_mutexattr_init
+#define pthread_rwlockattr_destroy pthread_mutexattr_destroy
+#define pthread_rwlock_init pthread_mutex_init
+#define pthread_rwlock_destroy pthread_mutex_destroy
+#define pthread_rwlock_rdlock pthread_mutex_lock
+#define pthread_rwlock_wrlock pthread_mutex_lock
+#define pthread_rwlock_unlock pthread_mutex_unlock
+#define pthread_rwlock_tryrdlock pthread_mutex_trylock
+#endif
+
+typedef pthread_mutex_t userland_mutex_t;''')
+
 edit('netinet/sctp_os_userspace.h', '''#if defined(INET) || defined(INET6)
 #include <ifaddrs.h>
 #endif''', '''#if (defined(INET) || defined(INET6)) && !defined(__PS2__)
