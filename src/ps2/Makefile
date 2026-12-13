@@ -5,13 +5,13 @@ EE_OBJS = main.o xui_ps2.o orbita_input.o game_art.o orbita/orbita_login_task.o 
           orbita/login/xc_port_ps2.o orbita/catalog/xc_catalog.o \
           orbita/catalog/xcc_port_ps2.o orbita/catalog/xcc_image.o orbita/catalog/xcc_parse.o \
           orbita/session/xc_session.o orbita/session/xs_machine.o orbita/session/xs_port_ps2.o \
-          orbita/webrtc/xc_proto.o \
+          orbita/webrtc/xc_proto.o orbita/webrtc/xc_webrtc.o orbita/webrtc/xc_jitter.o orbita/webrtc/xcw_port_ps2.o \
           DEV9_irx.o NETMAN_irx.o SMAP_irx.o LIBSD_irx.o PS2SND_irx.o
 EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/dma/include
-EE_INCS += -Iorbita -Iorbita/login -Iorbita/catalog -I$(PS2DEV)/mbedtls-ps2/include
+EE_INCS += -Iorbita -Iorbita/login -Iorbita/catalog -I$(PS2DEV)/webrtc-ps2/include -I$(PS2DEV)/webrtc-ps2/include/srtp2
 EE_CFLAGS += -DMBEDTLS_CONFIG_FILE=\"orbita_ps2_mbedtls_config.h\"
-EE_LDFLAGS += -L$(GSKIT)/lib -L$(PS2DEV)/mbedtls-ps2
-EE_LIBS = -lpad -lps2snd -lnetman -lps2ip -ldebug -lpatches -lgskit -ldmakit -lmbedtls-ps2
+EE_LDFLAGS += -L$(GSKIT)/lib -L$(PS2DEV)/webrtc-ps2/lib
+EE_LIBS = -lpad -lps2snd -lnetman -lps2ip -ldebug -lpatches -lgskit -ldmakit -lpeer-xc -lusrsctp-xc -lsrtp2-xc -lmbedtls-xcwebrtc
 
 all: $(EE_BIN)
 
