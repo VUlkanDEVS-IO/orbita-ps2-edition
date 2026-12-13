@@ -136,3 +136,27 @@ size_t xc_seed_material(uint8_t*out,size_t cap){
     for(i=0;n<cap;i++){spin^=(unsigned)xcn_now_us()+(spin<<5)+(spin>>2);out[n++]=(uint8_t)(spin^(unsigned)(uintptr_t)&spin);}
     return n;
 }
+
+/*
+ * mbedTLS hardware entropy callback.
+ * The PS2 has no exposed cryptographic RNG. This samples EE timing jitter and
+ * memory-access variation, then lets mbedTLS's entropy accumulator condition
+ * the samples. This is a bring-up source only; entropy must be measured on
+ * physical PS2 revisions before treating account storage as production-safe.
+ */
+int mbedtls_hardware_poll(void *data,unsigned char *output,size_t len,size_t *olen) {
+    static volatile unsigned char noise[4096];
+    size_t i; unsigned j; (void)data;
+    if(!output||!olen)return -1;
+    for(i=0;i<len;i++){
+        uint32_t v=(uint32_t)xcn_now_us()^(uint32_t)(uintptr_t)output^(uint32_t)i;
+        for(j=0;j<96;j++){
+            unsigned idx=(v+(j*73u)+(unsigned)xcn_now_ms())&4095u;
+            noise[idx]=(unsigned char)(noise[idx]+(unsigned char)(v>>((j&3u)*8u))+j);
+            v=(v<<5)^(v>>7)^(uint32_t)noise[(idx+37u)&4095u]^(uint32_t)xcn_now_us();
+        }
+        output[i]=(unsigned char)(v^(v>>8)^(v>>16)^(v>>24));
+    }
+    *olen=len;
+    return 0;
+}
