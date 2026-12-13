@@ -6,7 +6,7 @@ extern void orbita_ps2_cancel(int value);
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-static volatile int g_lock;
+static int g_intr_state;
 static volatile int g_cancel;
 static volatile int g_running;
 static int g_tid=-1;
@@ -14,8 +14,8 @@ static unsigned char g_stack[128*1024] __attribute__((aligned(16)));
 static orbita_login_status_t g_status;
 static xa_title_t *g_games;
 static int g_ngames;
-static void lock_state(void){while(__sync_lock_test_and_set(&g_lock,1)){}}
-static void unlock_state(void){__sync_lock_release(&g_lock);}
+static void lock_state(void){CpuSuspendIntr(&g_intr_state);}
+static void unlock_state(void){CpuResumeIntr(g_intr_state);}
 static void status_cb(const char *s){lock_state();snprintf(g_status.status,sizeof(g_status.status),"%s",s?s:"");unlock_state();}
 static void code_cb(const char *uri,const char *code){
  lock_state();
