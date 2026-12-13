@@ -133,8 +133,8 @@ static void controls_page(void){
  label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void quick_page(void){
- const char *items[4]={"XBOX CLOUD","REDE ETHERNET","CONTROLE","SOBRE ORBITA"};
- int i; header("MENU RAPIDO DARKZ");
+ const char *items[4]={"ORBITA CLOUD","REDE ETHERNET","CONTROLE","SOBRE ORBITA"};
+ int i; header("MENU RAPIDO ORBITA");
  box(24,112,592,294,PANEL);
  label(44,138,.58f,WHITE,"ORBITA QUICK MENU");
  for(i=0;i<4;i++){
