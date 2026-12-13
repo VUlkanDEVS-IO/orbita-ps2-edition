@@ -40,6 +40,7 @@ SRTP="$SRC/libsrtp"
 sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/srtp/srtp.c"
 # Keep public prototypes ABI-identical to PS2SDK uint32_t definitions.
 sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/include/srtp.h"
+sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/include/srtp_priv.h"
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
