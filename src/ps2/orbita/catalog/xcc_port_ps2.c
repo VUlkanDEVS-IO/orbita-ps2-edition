@@ -15,7 +15,6 @@ static volatile int g_worker_active;
 static int g_worker_tid=-1;
 static void (*g_worker_fn)(void);
 static unsigned char g_worker_stack[96*1024] __attribute__((aligned(16)));
-extern char _gp[];
 
 void xccp_lock(void){while(__sync_lock_test_and_set(&g_lock,1)){}}
 void xccp_unlock(void){__sync_lock_release(&g_lock);}
