@@ -31,7 +31,7 @@ internal sealed class ServerForm : Form
     private readonly Panel _host = new();
     private readonly Label _title = new(), _subtitle = new(), _accountState = new(), _deviceCode = new();
     private readonly Label _serverState = new(), _serverAddress = new(), _volumeValue = new(), _brightnessValue = new();
-    private readonly Button _serverButton = new(), _loginButton = new();
+    private readonly Button _serverButton = new(), _loginButton = new(), _settingsLoginButton = new();
     private readonly TextBox _clientId = new(), _log = new();
     private readonly TrackBar _volume = new() { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10 };
     private readonly TrackBar _brightness = new() { Minimum = 20, Maximum = 100, Value = 100, TickFrequency = 10 };
@@ -115,10 +115,10 @@ internal sealed class ServerForm : Form
         var auth = Card(0, 0, 900, 220, CardColor); auth.Controls.Add(Heading("AUTENTICAÇÃO MICROSOFT", 22, 18));
         auth.Controls.Add(Label("Client ID do aplicativo (cliente público Entra). O código será aberto no navegador.", 22, 54, Muted));
         _clientId.SetBounds(22, 100, 510, 34); _clientId.Text = LoadClientId(); _clientId.BackColor = Bg; _clientId.ForeColor = Color.White; _clientId.BorderStyle = BorderStyle.FixedSingle;
-        _loginButton.Text = "ENTRAR / RENOVAR"; _loginButton.SetBounds(550, 99, 190, 36); Style(_loginButton, Green);
+        _settingsLoginButton.Text = "ENTRAR / RENOVAR"; _settingsLoginButton.SetBounds(550, 99, 190, 36); Style(_settingsLoginButton, Green); _settingsLoginButton.Click += LoginClicked;
         var copy = new Button { Text = "COPIAR CÓDIGO", Location = new Point(22, 154), Size = new Size(160, 34) }; Style(copy, CardAlt);
         copy.Click += (_, _) => { if (_deviceCode.Text.Contains(':')) Clipboard.SetText(_deviceCode.Text); };
-        auth.Controls.AddRange([_clientId, _loginButton, copy]); settings.Controls.Add(auth);
+        auth.Controls.AddRange([_clientId, _settingsLoginButton, copy]); settings.Controls.Add(auth);
         var controls = Card(0, 240, 900, 220, CardColor); controls.Controls.Add(Heading("CONTROLES REMOTOS DO PS2", 22, 18));
         controls.Controls.Add(Label("Volume principal", 22, 64, Muted)); _volume.SetBounds(22, 88, 330, 42); _volume.BackColor = CardColor; _volumeValue.SetBounds(360, 97, 60, 24); _volumeValue.ForeColor = Color.White;
         controls.Controls.Add(Label("Brilho da interface DARKZ", 460, 64, Muted)); _brightness.SetBounds(460, 88, 330, 42); _brightness.BackColor = CardColor; _brightnessValue.SetBounds(800, 97, 60, 24); _brightnessValue.ForeColor = Color.White;
@@ -170,7 +170,7 @@ internal sealed class ServerForm : Form
 
     private async void LoginClicked(object? sender, EventArgs e)
     {
-        _loginButton.Enabled = false; _authStop?.Cancel(); _authStop = new CancellationTokenSource(); var ct = _authStop.Token;
+        _loginButton.Enabled = false; _settingsLoginButton.Enabled = false; _authStop?.Cancel(); _authStop = new CancellationTokenSource(); var ct = _authStop.Token;
         try
         {
             var id = _clientId.Text.Trim(); SaveClientId(id);
@@ -184,7 +184,7 @@ internal sealed class ServerForm : Form
         }
         catch (OperationCanceledException) { SetAuth("Login cancelado.", "Você pode iniciar uma nova tentativa."); }
         catch (Exception ex) { SetAuth("Falha no login: " + ex.Message, "Confira o Client ID e a configuração de aplicativo público."); Log("OAuth: " + ex.Message); }
-        finally { _loginButton.Enabled = true; }
+        finally { _loginButton.Enabled = true; _settingsLoginButton.Enabled = true; }
     }
     private void SetAuth(string state, string code) { _accountState.Text = state; _deviceCode.Text = code; }
 
