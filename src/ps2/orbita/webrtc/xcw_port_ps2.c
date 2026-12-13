@@ -59,12 +59,12 @@ int xcw_udp_recv(int h,uint32_t *ip,uint16_t *port,void *buf,int cap){
 int xcw_local_ipv4(uint32_t *ip){
  t_ip_info info;if(!ip)return -1;memset(&info,0,sizeof(info));
  if(!ps2ip_getconfig("sm0",&info))return -1;
- *ip=ntohl(info.ipaddr.addr);return *ip?0:-1;
+ *ip=ntohl(info.ipaddr.s_addr);return *ip?0:-1;
 }
 int xcw_resolve(const char *host,uint32_t *ip){
- struct hostent *he;ip4_addr_t a;
+ struct hostent *he;struct in_addr a;
  if(!host||!ip)return -1;
- if(ip4addr_aton(host,&a)){*ip=ntohl(a.addr);return 0;}
+ if(inet_aton(host,&a)){*ip=ntohl(a.s_addr);return 0;}
  he=gethostbyname(host);if(!he||!he->h_addr_list||!he->h_addr_list[0])return -1;
  *ip=ntohl(*(uint32_t*)he->h_addr_list[0]);return 0;
 }
