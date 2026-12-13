@@ -29,6 +29,9 @@ jobs:
             echo "$PS2DEV/dvp/bin"
             echo "$PS2DEV/ps2sdk/bin"
           } >> "$GITHUB_PATH"
+      - name: Build mbedTLS 3.4.0 for the PS2 Emotion Engine
+        shell: bash
+        run: bash deps/mbedtls-ps2/build.sh
       - name: Build and install gsKit
         shell: bash
         run: |
