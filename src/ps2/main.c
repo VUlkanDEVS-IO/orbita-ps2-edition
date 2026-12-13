@@ -32,7 +32,7 @@ static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
 static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
-static int applied_volume=-1;
+static int applied_volume=-1, last_setting_volume=-1, last_setting_brightness=-1;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
 #define WHITE COL(245,248,255)
@@ -211,6 +211,9 @@ int main(int argc,char **argv){
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
   }
   darkz_bridge_poll();
+  if(darkz_bridge_volume()!=last_setting_volume || darkz_bridge_brightness()!=last_setting_brightness){
+   last_setting_volume=darkz_bridge_volume(); last_setting_brightness=darkz_bridge_brightness(); render();
+  }
   usleep(16000);
  }
  return 0;
