@@ -29,7 +29,7 @@ GitHub Actions builds a native MIPS ELF and packages it for OPL:
 
 ## Current implementation status
 
-The login and catalog modules are now included in the PS2 executable build and connected to the dashboard flow. The PS2 app has a Microsoft device-code login screen and a catalog view backed by the imported Orbita code. The transport uses PS2IP sockets and the catalog worker runs in an EE kernel thread.
+The login, catalog and session-signaling modules are now compiled into the PS2 executable and connected to the dashboard flow. The PS2 app has a Microsoft device-code login screen, a live catalog view, and a selected-game action that runs the original GSSV session lifecycle: refresh Xbox credentials, POST /v5/sessions/cloud/play, poll /state, obtain the passport, POST /connect and keep the session alive. The transport uses PS2IP sockets; catalog and session work run in EE kernel threads. The gamepad report now calls Orbita's original xcp_gamepad_packet serializer, rather than a locally guessed packet layout.
 
 The following still require successful CI compilation and real-console verification:
 - mbedTLS build and TLS certificate/entropy validation on the Emotion Engine.
