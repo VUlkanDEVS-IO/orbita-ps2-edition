@@ -16,6 +16,9 @@ import sys, os
 
 src = sys.argv[1]
 
+# PS2SDK has no POSIX interface-enumeration header; the PS2 port supplies
+# its network interface through the socket adapter, not getifaddrs().
+
 
 def edit(fname, old, new):
     p = os.path.join(src, fname)
@@ -27,6 +30,14 @@ def edit(fname, old, new):
     with open(p, 'w', encoding='utf-8') as f:
         f.write(s.replace(old, new))
 
+
+edit('netinet/sctp_os_userspace.h', '''#if !defined(_WIN32) && !defined(__native_client__)
+#include <net/if.h>
+#include <netinet/in.h>''', '''#if !defined(_WIN32) && !defined(__native_client__)
+#if !defined(__PS2__)
+#include <net/if.h>
+#endif
+#include <netinet/in.h>''')
 
 edit('user_environment.c', '#elif defined(__linux__)\n', '''#elif defined(XCW_BAREMETAL)
 /* [XC360] bare-metal Xenon: CSPRNG from the WebRTC port layer (xcw_port.h). */
