@@ -20,12 +20,12 @@ grep -q '"3.4.0"' "$MBED/include/mbedtls/build_info.h"
 mkdir -p "$SRC" "$ROOT"/obj/{mbedtls,srtp,usrsctp,peer} "$ROOT/lib" "$ROOT/include/srtp2"
 cp -r "$LP" "$SRC/libpeer"
 rm -rf "$SRC/libpeer/.git" "$SRC/libpeer/third_party"
-rm -f "$SRC"/libpeer/src/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport.c,CMakeLists.txt}
 cp -r "$UROOT/usrsctplib" "$SRC/usrsctp"
 mkdir -p "$SRC/libsrtp"
 cp -r "$SROOT/"{include,crypto,srtp} "$SRC/libsrtp/"
 (cd "$SRC/libpeer" && patch -p1 --forward < "$HERE/libpeer-gr33n.patch")
 python3 "$HERE/patches/patch_libpeer_ps2.py" "$SRC/libpeer/src"
+rm -f "$SRC"/libpeer/src/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport.c,CMakeLists.txt}
 python3 "$HERE/patches/patch_usrsctp.py" "$SRC/usrsctp"
 FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_THREADS=1 -D_POSIX_READER_WRITER_LOCKS=1"
 # mbedTLS is built once as a superset for HTTPS login + DTLS-SRTP.
