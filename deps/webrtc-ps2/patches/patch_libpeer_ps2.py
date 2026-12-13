@@ -220,4 +220,59 @@ edit("address.c",
 #endif
 }""")
 
+
+# STUN address attributes must also be IPv4-only; the upstream implementation
+# otherwise dereferences Address.sin6 even when the transport is IPv4-only.
+edit("stun.c",
+"""  uint32_t* addr32 = (uint32_t*)(&addr->sin.sin_addr);
+  uint16_t* addr16 = (uint16_t*)(&addr->sin6.sin6_addr);""",
+"""  uint32_t* addr32 = (uint32_t*)(&addr->sin.sin_addr);
+#if !defined(__PS2__)
+  uint16_t* addr16 = (uint16_t*)(&addr->sin6.sin6_addr);
+#endif""")
+edit("stun.c",
+"""    case AF_INET6:
+      *family = STUN_FAMILY_IPV6;
+      for (i = 0; i < 8; i++) {
+        val16[i] = addr16[i] ^ *(uint16_t*)(mask + 2 * i);
+      }
+      ret = 20;
+      break;""",
+"""#if !defined(__PS2__)
+    case AF_INET6:
+      *family = STUN_FAMILY_IPV6;
+      for (i = 0; i < 8; i++) {
+        val16[i] = addr16[i] ^ *(uint16_t*)(mask + 2 * i);
+      }
+      ret = 20;
+      break;
+#endif""")
+edit("stun.c",
+"""  uint32_t* addr32 = (uint32_t*)&addr->sin.sin_addr;
+  uint16_t* addr16 = (uint16_t*)&addr->sin6.sin6_addr;
+  uint8_t family = value[1];""",
+"""  uint32_t* addr32 = (uint32_t*)&addr->sin.sin_addr;
+#if !defined(__PS2__)
+  uint16_t* addr16 = (uint16_t*)&addr->sin6.sin6_addr;
+#endif
+  uint8_t family = value[1];
+#if defined(__PS2__)
+  if (family == STUN_FAMILY_IPV6) return;
+#endif""")
+edit("stun.c",
+"""    case STUN_FAMILY_IPV6:
+      addr_set_family(addr, AF_INET6);
+      for (i = 0; i < 8; i++) {
+        addr16[i] = (*(uint16_t*)(value + 4 + 2 * i) ^ *(uint16_t*)(mask + 2 * i));
+      }
+      break;""",
+"""#if !defined(__PS2__)
+    case STUN_FAMILY_IPV6:
+      addr_set_family(addr, AF_INET6);
+      for (i = 0; i < 8; i++) {
+        addr16[i] = (*(uint16_t*)(value + 4 + 2 * i) ^ *(uint16_t*)(mask + 2 * i));
+      }
+      break;
+#endif""")
+
 print("PS2 libpeer integration hooks applied")
