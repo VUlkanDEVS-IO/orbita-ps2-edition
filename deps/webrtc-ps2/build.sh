@@ -18,13 +18,14 @@ UROOT="$LP/third_party/usrsctp"
 SROOT="$LP/third_party/libsrtp"
 grep -q '"3.4.0"' "$MBED/include/mbedtls/build_info.h"
 mkdir -p "$SRC" "$ROOT"/obj/{mbedtls,srtp,usrsctp,peer} "$ROOT/lib" "$ROOT/include/srtp2"
-cp -r "$LP/src" "$SRC/libpeer"
-rm -f "$SRC"/libpeer/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport.c,CMakeLists.txt}
+cp -r "$LP" "$SRC/libpeer"
+rm -rf "$SRC/libpeer/.git" "$SRC/libpeer/third_party"
+rm -f "$SRC"/libpeer/src/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport.c,CMakeLists.txt}
 cp -r "$UROOT/usrsctplib" "$SRC/usrsctp"
 mkdir -p "$SRC/libsrtp"
 cp -r "$SROOT/"{include,crypto,srtp} "$SRC/libsrtp/"
 (cd "$SRC/libpeer" && patch -p1 --forward < "$HERE/libpeer-gr33n.patch")
-python3 "$HERE/patches/patch_libpeer_ps2.py" "$SRC/libpeer"
+python3 "$HERE/patches/patch_libpeer_ps2.py" "$SRC/libpeer/src"
 python3 "$HERE/patches/patch_usrsctp.py" "$SRC/usrsctp"
 FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_THREADS=1 -D_POSIX_READER_WRITER_LOCKS=1"
 # mbedTLS is built once as a superset for HTTPS login + DTLS-SRTP.
@@ -73,7 +74,7 @@ done
 while read -r src obj; do "$CC" $UFLAGS -c "$src" -o "$obj"; done < "$ROOT/obj/usrsctp.list"
 "$AR" rcs "$ROOT/lib/libusrsctp-xc.a" "$ROOT"/obj/usrsctp/*.o
 # libpeer core + PS2 socket/time/UDP port adapters.
-P="$SRC/libpeer"
+P="$SRC/libpeer/src"
 PFLAGS="$FLAGS -DCONFIG_USE_LWIP=0 -DCONFIG_USE_USRSCTP=1 -DLOG_REDIRECT=1 -DLOG_LEVEL=2 -DCONFIG_DTLS_USE_ECDSA=1 -DDISABLE_PEER_SIGNALING=1 -DMBEDTLS_CONFIG_FILE=\\\"xc360_mbedtls_webrtc_config.h\\\" -I$P -I$U -I$ROOT/include -I$HERE -I$MBED/include"
 : > "$ROOT/obj/peer.list"
 for f in address agent base64 dtls_srtp ice peer peer_connection rtcp rtp sctp sdp stun utils; do
