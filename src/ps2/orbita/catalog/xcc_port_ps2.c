@@ -51,7 +51,7 @@ int xcc_net_fetch(const char *host,const char *path,size_t max_body,
     if(!host||!path||!status||!body||!len)return -1;
     *body=NULL;*len=0;*status=0;memset(&r,0,sizeof(r));memset(&e,0,sizeof(e));
     rc=https_request("catalog","GET",host,path,
-       "Accept: application/json\r\n",NULL,0,max_body,&r,&e);
+       "Accept: */*\r\n",NULL,0,max_body,&r,&e);
     if(rc!=0){xc_log("[orbita-ps2] catalog HTTPS: %s",e.msg);https_free(&r);return -1;}
     *status=r.status;*body=r.body;*len=r.len;r.body=NULL;r.len=0;
     https_free(&r);
