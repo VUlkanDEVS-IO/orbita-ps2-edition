@@ -1,29 +1,48 @@
-# DARKZ architecture and staged implementation
+# DARKZ architecture — PS2 client + Windows LAN bridge
 
-## Target
-Native PS2 application launched as an ELF from OPL on a PS2 Slim. The console connects directly to a router using its rear Ethernet jack. No companion PC or phone is assumed in the final topology.
+## Topology
+- **PS2:** native DARKZ ELF launched by OPL. It owns the dashboard, navigation, game selection, controller input and display.
+- **Windows PC:** separate DARKZserver application, connected to the same home router. It performs network bridging and future service/media work.
+- **Internet/Xbox services:** remote identity, catalog and (only if supported/eligible) cloud game execution.
 
-## System layers
-1. **PS2 shell** — GSKit UI, DualShock 2 navigation, settings, local persistence and OPL packaging.
-2. **Network** — DEV9/SMAP + NETMAN + ps2ip; validate DHCP, DNS, TCP, TLS, MTU, throughput and long-running stability on hardware.
-3. **Identity** — use only an officially supported Microsoft device authorization flow. A QR code is a presentation of the official verification URI and user code, not a custom login form. Never ask the user to type an Xbox password into DARKZ.
-4. **Catalog** — retrieve only catalog and entitlement data exposed through supported interfaces. Cache metadata and favorites locally. Refresh after account changes; newly purchased titles appear only if eligible for cloud play.
-5. **Session control** — cloud-session negotiation only after an officially supported and documented client path is established. Do not assume private browser APIs are available to a homebrew client.
-6. **Media** — evaluate video codec, resolution, frame rate, audio codec, buffering, input latency and memory/CPU budget on the real PS2. No stream is considered working until end-to-end playback and controller input are measured on hardware.
+DARKZserver is not an emulator, game launcher or local game host. It must not execute Xbox or PS2 games on the PC. It only brokers requests and data between the console and remote services.
 
-## Feasibility constraints
-- The PS2 Emotion Engine is a MIPS R5900 platform with tight memory and compute budgets; Xbox 360 binaries and modern browser runtimes cannot be reused.
-- Current PS2 homebrew does not provide a modern browser stack or a drop-in Xbox Cloud Gaming decoder.
-- A PC/phone gateway would violate the intended standalone topology and is therefore only a separate research fallback, not the product architecture.
-- Xbox Cloud Gaming availability is controlled by Microsoft, region, subscription, account entitlement and per-title cloud eligibility. Purchased games are not universally streamable.
+## LAN protocol prototype
+- UDP discovery port **37919**. PS2 sends `DARKZ_DISCOVER_V1`; bridge responds `DARKZ_SERVER_V1|<IPv4>|37920`.
+- TCP port **37920**, `NoDelay`, asynchronous handling, UTF-8 JSON Lines with an 8 KiB message bound.
+- Initial commands: `HELLO`, `PING`, `GET_STATUS`.
+- Unknown commands return `NOT_IMPLEMENTED`; no fake authentication/catalog success.
+- This protocol is a prototype contract and must be versioned before adding catalog, profile, cache or media messages.
+
+## Responsibilities
+### Windows DARKZserver
+1. Modern HTTPS/TLS and Microsoft device authorization.
+2. Account/profile and eligible catalog retrieval through supported interfaces.
+3. Compact/paginated responses, bounded cover cache and image resizing.
+4. Later research: low-latency media transport/conversion compatible with the PS2 IPU.
+5. No game execution, emulation, credential logging or token exposure to the UI.
+
+### PS2 DARKZ ELF
+1. Discover and pair with the bridge on the local network.
+2. Render login state, profile and paginated library data.
+3. Request only visible cover art; maintain a strict RAM/VRAM budget.
+4. Send controller input and receive compact bridge/media data in future milestones.
+
+## Latency and reliability
+- Keep LAN sockets asynchronous and avoid blocking the WinForms UI.
+- Use TCP_NODELAY for small control messages; reserve UDP for discovery and later real-time traffic where loss/reordering can be handled.
+- Bound packet/message sizes, queue depths, image dimensions and cache memory.
+- Prefer incremental catalog pages and on-demand artwork over large JSON/image batches.
+- Measure round-trip latency and end-to-end input-to-display latency on actual hardware; do not claim a target FPS/latency before measurement.
 
 ## Milestones
-- **DARKZ-001: clean identity and build** — project branding, reproducible PS2 ELF build, OPL ZIP, CI artifact.
-- **DARKZ-002: stable console shell** — verified boot, menu, R3+Start quick menu, controller mapping, settings and local storage.
-- **DARKZ-003: network qualification** — real-console Ethernet, DHCP, DNS, TCP/TLS, throughput and latency tests.
-- **DARKZ-004: account/catalog feasibility** — prove official device authorization and supported catalog/entitlement access without exposing secrets.
-- **DARKZ-005: media feasibility** — decoder and audio proof-of-concept with measured resource usage.
-- **DARKZ-006: end-to-end cloud session** — only after the identity, service protocol and media gates pass.
+- **DARKZ-001:** PS2 dashboard and reproducible OPL build.
+- **DARKZ-002:** Windows DARKZserver one-click LAN shell and protocol discovery.
+- **DARKZ-003:** PS2-to-bridge discovery, pairing and health checks.
+- **DARKZ-004:** Microsoft device authorization, profile and supported catalog/entitlement integration.
+- **DARKZ-005:** bounded cover cache and library UI.
+- **DARKZ-006:** IPU/media proof-of-concept and measured latency.
+- **DARKZ-007:** end-to-end cloud session only after service, media and real-console validation.
 
 ## Release policy
 CI success means compilation and packaging succeeded. It does not mean Xbox login, catalog sync, cloud sessions, video decode or game playback work. Physical PS2 testing is mandatory for each hardware-dependent milestone.
