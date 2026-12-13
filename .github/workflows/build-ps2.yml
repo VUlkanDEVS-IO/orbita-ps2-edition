@@ -64,6 +64,8 @@ jobs:
           cp preview/series-dashboard/*.png release/ORBITA-PS2-OPL/PREVIEW/
           cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/orbita_input.c src/ps2/orbita_input.h src/ps2/game_art.c src/ps2/game_art.h release/ORBITA-PS2-OPL/SOURCE/
           cp tools/fetch_covers.py release/ORBITA-PS2-OPL/SOURCE/
+          cp -r src/ps2/orbita release/ORBITA-PS2-OPL/SOURCE/
+          cp -r deps/mbedtls-ps2 release/ORBITA-PS2-OPL/SOURCE/
           cd release
           zip -r ORBITA-PS2-OPL.zip ORBITA-PS2-OPL
       - uses: actions/upload-artifact@v4
