@@ -23,7 +23,8 @@
 
 #define ORBITA_STORE_DIR "mass:/XC360"
 #define ORBITA_STORE_PATH_MAX 256
-static volatile int g_cancelled;\nstatic int (*g_cancel_hook)(void);
+static volatile int g_cancelled;
+static int (*g_cancel_hook)(void);
 static long long g_time_offset;
 static long long g_time_floor = 1792800000LL;
 static FILE *g_netlog;
