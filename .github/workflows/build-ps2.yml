@@ -54,10 +54,10 @@ jobs:
           mkdir -p release/DARKZ-PS2/SOURCE
           cp src/ps2/DARKZ.ELF release/DARKZ-PS2/
           cp README.md LICENSE THIRD_PARTY.md release/DARKZ-PS2/
-          cp docs/DARKZ_ARCHITECTURE.md docs/ORBITA_XUI_PORT.md docs/BUILD_54_BRIDGE_INTEGRATION.md release/DARKZ-PS2/
+          cp docs/DARKZ_ARCHITECTURE.md docs/ORBITA_XUI_PORT.md docs/BUILD_54_BRIDGE_INTEGRATION.md docs/BUILD_55_WINDOWS_COMPANION.md release/DARKZ-PS2/
           mkdir -p release/DARKZ-PS2/PREVIEW
           cp preview/series-dashboard/*.png release/DARKZ-PS2/PREVIEW/
-          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/darkz_bridge.c src/ps2/darkz_bridge.h src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
+          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/darkz_bridge.c src/ps2/darkz_bridge.h src/ps2/LIBSD_irx.c src/ps2/PS2SND_irx.c src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
           cp tools/fetch_covers.py release/DARKZ-PS2/SOURCE/
           cd release
           zip -r DARKZ-PS2-DEV.zip DARKZ-PS2
