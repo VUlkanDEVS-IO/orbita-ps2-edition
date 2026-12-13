@@ -45,7 +45,6 @@ static void upload(GSGLOBAL *gs,GSTEXTURE *t,const uint16_t *p,int w,int h){
  t->Mem=aligned;
  gsKit_texture_upload(gs,t);
  /* gsKit_texture_send waits for GIF DMA to finish before returning. */
- dmaKit_wait_fast();
  free(aligned);
  t->Mem=NULL;
 }
