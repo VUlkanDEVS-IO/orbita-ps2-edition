@@ -6,7 +6,6 @@ extern void orbita_ps2_cancel(int value);
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-extern char _gp[];
 static volatile int g_lock;
 static volatile int g_cancel;
 static volatile int g_running;
