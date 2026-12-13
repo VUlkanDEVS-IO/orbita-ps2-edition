@@ -110,29 +110,30 @@ static void sound_init(void){
  if(sceSdInit(0)>=0)sound_ok=1;
 }
 /*
- * OPL can leave old pixels in the inactive GS framebuffer. Clear each
- * display buffer once using the normal gsKit mode/format before rendering.
- * Keep gsKit's auto-detected framebuffer PSM unchanged.
+ * The ORBITA dashboard is a 2D interface: it does not use depth testing.
+ * Use one GS framebuffer to remove page-flip/active-buffer transitions from
+ * the presentation path while preserving gsKit's detected video mode and PSM.
+ * This also leaves more GS VRAM available for the embedded artwork.
  */
-static void graphics_clear_both_buffers(void){
- int i;
- for(i=0;i<2;i++){
-  gsKit_clear(gs,BLACK);
-  gsKit_queue_exec(gs);
-  gsKit_sync_flip(gs);
- }
+static void graphics_clear_framebuffer(void){
+ gsKit_clear(gs,BLACK);
+ gsKit_queue_exec(gs);
+ gsKit_sync_flip(gs);
 }
 
 static void graphics_init(void){
  gs=gsKit_init_global(); font=gsKit_init_fontm();
  if(!gs || !font) for(;;) usleep(100000);
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,1<<DMA_CHANNEL_GIF);
- dmaKit_chan_init(DMA_CHANNEL_GIF); gs->PrimAlphaEnable=GS_SETTING_ON;
+ dmaKit_chan_init(DMA_CHANNEL_GIF);
+ gs->DoubleBuffering=GS_SETTING_OFF;
+ gs->ZBuffering=GS_SETTING_OFF;
+ gs->PrimAlphaEnable=GS_SETTING_ON;
  gsKit_init_screen(gs);
  gsKit_mode_switch(gs,GS_ONESHOT);
  gsKit_fontm_upload(gs,font); font->Spacing=0.92f;
  darkz_xui_init(gs);
- graphics_clear_both_buffers();
+ graphics_clear_framebuffer();
 }
 static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,x+w,y+h,1,c);}
 static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
