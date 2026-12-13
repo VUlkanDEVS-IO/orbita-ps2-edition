@@ -58,14 +58,20 @@ size_t orbita_input_update(orbita_input_state_t *s,
     if(b&PAD_R3)       mask|=32768;
     if(b&PAD_START)    mask|=4;        /* Menu */
     if(b&PAD_SELECT)   mask|=8;        /* View */
-    lx=stick(p->ljoy_h,0);
-    ly=stick(p->ljoy_v,0);
-    rx=stick(p->rjoy_h,0);
-    ry=stick(p->rjoy_v,0);
-    /* L2/R2 are digital on a standard DS2; pressure-sensitive pads can
-       be added later without changing the packet contract. */
-    lt=(b&PAD_L2)?1.0f:0.0f;
-    rt=(b&PAD_R2)?1.0f:0.0f;
+    /* Digital-only pads report zeroes for all stick bytes. Treat that as
+       centered instead of interpreting it as full negative deflection. */
+    if(p->ljoy_h==0 && p->ljoy_v==0 && p->rjoy_h==0 && p->rjoy_v==0) {
+        lx=ly=rx=ry=0.0f;
+    } else {
+        lx=stick(p->ljoy_h,0);
+        ly=stick(p->ljoy_v,0);
+        rx=stick(p->rjoy_h,0);
+        ry=stick(p->rjoy_v,0);
+    }
+    /* Use pressure values when the DS2 is in pressure mode; otherwise
+       preserve the digital L2/R2 state. */
+    lt=p->l2_p?(float)p->l2_p/255.0f:((b&PAD_L2)?1.0f:0.0f);
+    rt=p->r2_p?(float)p->r2_p/255.0f:((b&PAD_R2)?1.0f:0.0f);
     o=s->last_packet;
     o=put_u16le(o,2);                  /* REPORT_GAMEPAD */
     o=put_u32le(o,++s->sequence);
