@@ -40,7 +40,9 @@ jobs:
         run: |
           python3 -m pip install --user --upgrade Pillow
           python3 tools/fetch_covers.py
+          python3 tools/render_dashboard_screenshots.py
           test -s src/ps2/game_art.c
+          test -s preview/series-dashboard/DARKZ-Series-Dashboard.png
       - name: Build DARKZ
         run: make -C src/ps2 clean all
       - name: Verify MIPS ELF
@@ -53,6 +55,8 @@ jobs:
           cp src/ps2/DARKZ.ELF release/DARKZ-PS2/
           cp README.md LICENSE THIRD_PARTY.md release/DARKZ-PS2/
           cp docs/DARKZ_ARCHITECTURE.md docs/ORBITA_XUI_PORT.md release/DARKZ-PS2/
+          mkdir -p release/DARKZ-PS2/PREVIEW
+          cp preview/series-dashboard/*.png release/DARKZ-PS2/PREVIEW/
           cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
           cp tools/fetch_covers.py release/DARKZ-PS2/SOURCE/
           cd release
@@ -61,4 +65,11 @@ jobs:
         with:
           name: DARKZ-PS2-DEV
           path: release/DARKZ-PS2-DEV.zip
+          if-no-files-found: error
+
+      - name: Upload dashboard screenshots for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: DARKZ-SERIES-DASHBOARD-SCREENSHOTS
+          path: preview/series-dashboard/*.png
           if-no-files-found: error
