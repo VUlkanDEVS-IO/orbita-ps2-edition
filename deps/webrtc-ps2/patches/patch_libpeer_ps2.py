@@ -65,6 +65,69 @@ edit("utils.c",
 
 # PS2SDK's lwIP is IPv4-only; libpeer's default Address embeds an IPv6
 # sockaddr and uses inet_pton/inet_ntop, which PS2SDK does not provide.
+
+edit("rtcp.h",
+"""#ifdef __BYTE_ORDER
+#define __BIG_ENDIAN 4321
+#define __LITTLE_ENDIAN 1234
+#elif __APPLE__
+#include <machine/endian.h>
+#else
+#include <endian.h>
+#endif""",
+"""#if defined(__PS2__)
+#ifndef __BIG_ENDIAN
+#define __BIG_ENDIAN 4321
+#endif
+#ifndef __LITTLE_ENDIAN
+#define __LITTLE_ENDIAN 1234
+#endif
+#ifndef __BYTE_ORDER
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define __BYTE_ORDER __BIG_ENDIAN
+#else
+#define __BYTE_ORDER __LITTLE_ENDIAN
+#endif
+#endif
+#elif defined(__BYTE_ORDER)
+#define __BIG_ENDIAN 4321
+#define __LITTLE_ENDIAN 1234
+#elif __APPLE__
+#include <machine/endian.h>
+#else
+#include <endian.h>
+#endif""")
+edit("rtp.h",
+"""#ifdef __BYTE_ORDER
+#define __BIG_ENDIAN 4321
+#define __LITTLE_ENDIAN 1234
+#elif __APPLE__
+#include <machine/endian.h>
+#else
+#include <endian.h>
+#endif""",
+"""#if defined(__PS2__)
+#ifndef __BIG_ENDIAN
+#define __BIG_ENDIAN 4321
+#endif
+#ifndef __LITTLE_ENDIAN
+#define __LITTLE_ENDIAN 1234
+#endif
+#ifndef __BYTE_ORDER
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define __BYTE_ORDER __BIG_ENDIAN
+#else
+#define __BYTE_ORDER __LITTLE_ENDIAN
+#endif
+#endif
+#elif defined(__BYTE_ORDER)
+#define __BIG_ENDIAN 4321
+#define __LITTLE_ENDIAN 1234
+#elif __APPLE__
+#include <machine/endian.h>
+#else
+#include <endian.h>
+#endif""")
 edit("address.c",
 '''#include "utils.h"''',
 '''#include "utils.h"
