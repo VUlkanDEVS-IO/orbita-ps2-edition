@@ -16,8 +16,8 @@ static int g_worker_tid=-1;
 static void (*g_worker_fn)(void);
 static unsigned char g_worker_stack[96*1024] __attribute__((aligned(16)));
 
-void xccp_lock(void){CpuSuspendIntr(&g_intr_state);}
-void xccp_unlock(void){CpuResumeIntr(g_intr_state);}
+void xccp_lock(void){g_intr_state=DIntr();}
+void xccp_unlock(void){if(g_intr_state)EIntr();}
 void xccp_sync(void){__asm__ __volatile__("sync" ::: "memory");}
 int xccp_slot_busy(void){return g_worker_active;}
 
