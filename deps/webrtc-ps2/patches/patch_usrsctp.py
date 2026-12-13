@@ -133,6 +133,32 @@ struct ip {
 #include <netinet/ip.h>
 #endif''')
 
+edit('usrsctp.h', '''#include <sys/socket.h>
+#include <netinet/in.h>
+#endif
+
+#ifndef MSG_NOTIFICATION''', '''#include <sys/socket.h>
+#include <netinet/in.h>
+#endif
+
+#if defined(__PS2__) && !defined(ORBITA_PS2_STRUCT_LINGER)
+#define ORBITA_PS2_STRUCT_LINGER
+struct linger {
+\tint l_onoff;
+\tint l_linger;
+};
+#endif
+
+#ifndef MSG_NOTIFICATION''')
+
+edit('usrsctp.h', '''\tstruct sockaddr_in sin;
+\tstruct sockaddr_in6 sin6;
+\tstruct sockaddr_conn sconn;''', '''\tstruct sockaddr_in sin;
+#if !defined(__PS2__)
+\tstruct sockaddr_in6 sin6;
+#endif
+\tstruct sockaddr_conn sconn;''')
+
 edit('netinet/sctp_os_userspace.h', '''#include <pthread.h>
 
 typedef pthread_mutex_t userland_mutex_t;''', '''#include <pthread.h>
