@@ -20,6 +20,7 @@
 static int tcp_fd=-1;
 static int connected=0;
 static unsigned long last_poll=0;
+static unsigned long last_rx=0;
 static char server_ip[24]="";
 static char status_text[48]="PROCURANDO DARKZserver";
 
@@ -93,7 +94,8 @@ static int connect_server(void){
  }
  setsockopt(tcp_fd,IPPROTO_TCP,TCP_NODELAY,&(int){1},sizeof(int));
  if(send_line("{\"type\":\"HELLO\",\"protocol\":1}")<0 || receive_line(reply,sizeof(reply),450)<0 || strstr(reply,"\"HELLO_ACK\"")==NULL){close_tcp();return -5;}
- connected=1;strcpy(status_text,"DARKZserver CONECTADO");return 0;
+ flags=fcntl(tcp_fd,F_GETFL,0);fcntl(tcp_fd,F_SETFL,flags|O_NONBLOCK);
+ connected=1;last_rx=now_ms();strcpy(status_text,"DARKZserver CONECTADO");return 0;
 }
 int darkz_bridge_init(void){
  strcpy(status_text,"PROCURANDO DARKZserver");
@@ -102,17 +104,23 @@ int darkz_bridge_init(void){
  return 0;
 }
 void darkz_bridge_poll(void){
- unsigned long t=now_ms();
- char reply[256];
+ unsigned long t=now_ms();char reply[256];int n;fd_set rf;struct timeval tv;
  if(t-last_poll<DARKZ_POLL_MS)return;
  last_poll=t;
  if(!connected){
   if(discover_server()==0)connect_server();
   return;
  }
- if(send_line("{\"type\":\"PING\",\"nonce\":1}")<0 || receive_line(reply,sizeof(reply),300)<0 || strstr(reply,"\"PONG\"")==NULL){
-  close_tcp();strcpy(status_text,"BRIDGE DESCONECTADO");
- }else strcpy(status_text,"DARKZserver CONECTADO");
+ /* Non-blocking heartbeat: never stall the PS2 render/input loop. */
+ send_line("{\"type\":\"PING\",\"nonce\":1}");
+ FD_ZERO(&rf);FD_SET(tcp_fd,&rf);tv.tv_sec=0;tv.tv_usec=0;
+ if(select(tcp_fd+1,&rf,NULL,NULL,&tv)>0){
+  n=(int)recv(tcp_fd,reply,sizeof(reply)-1,0);
+  if(n>0){reply[n]=0;if(strstr(reply,"\"PONG\"")!=NULL)last_rx=t;}
+  else if(n==0){close_tcp();strcpy(status_text,"BRIDGE DESCONECTADO");return;}
+ }
+ if(t-last_rx>5000){close_tcp();strcpy(status_text,"BRIDGE SEM RESPOSTA");}
+ else strcpy(status_text,"DARKZserver CONECTADO");
 }
 int darkz_bridge_connected(void){return connected;}
 const char *darkz_bridge_address(void){return server_ip;}
