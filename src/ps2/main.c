@@ -14,6 +14,7 @@
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <gsToolkit.h>
+#include <libsd.h>
 #include "xui_ps2.h"
 #include "game_art.h"
 #include "darkz_bridge.h"
@@ -28,6 +29,7 @@ static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
 static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
+static int applied_volume=-1;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
 #define WHITE COL(245,248,255)
@@ -153,13 +155,25 @@ static void cloud_page(void){
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void render(void){
+ int volume=darkz_bridge_volume(),brightness=darkz_bridge_brightness();
  gsKit_clear(gs,BLACK);
  if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==5)quick_page(); else about_page();
+ if(volume!=applied_volume){
+  unsigned short level=(unsigned short)((volume*0x3fff)/100);
+  sceSdSetParam(0|SD_PARAM_MVOLL,level); sceSdSetParam(0|SD_PARAM_MVOLR,level);
+  sceSdSetParam(1|SD_PARAM_MVOLL,level); sceSdSetParam(1|SD_PARAM_MVOLR,level);
+  applied_volume=volume;
+ }
+ if(brightness<100){
+  unsigned char alpha=(unsigned char)(((100-brightness)*0x80)/100);
+  gsKit_prim_sprite(gs,0,0,640,448,1,GS_SETREG_RGBAQ(0,0,0,alpha,0));
+ }
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
  net_error=start_network(); if(dhcp_ok)darkz_bridge_init(); graphics_init();
+ sceSdInit(0);
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
  for(;;){
