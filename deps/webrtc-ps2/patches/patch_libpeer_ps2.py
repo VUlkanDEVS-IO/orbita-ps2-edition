@@ -68,7 +68,7 @@ edit("utils.c",
 edit("address.h",
 """#define ADDRSTRLEN INET6_ADDRSTRLEN""",
 """#if defined(__PS2__)
-#define ADDRSTRLEN INET_ADDRSTRLEN
+#define ADDRSTRLEN 16
 #else
 #define ADDRSTRLEN INET6_ADDRSTRLEN
 #endif""")
