@@ -74,9 +74,9 @@ def center_crop(image, size):
 def to_5551(image):
     result = []
     for r, g, b in image.getdata():
-        # GS PSMCT16 / ARGB1555 bit order: A:R:G:B.
-        result.append(0x8000 | (((r >> 3) & 31) << 10) |
-                      (((g >> 3) & 31) << 5) | ((b >> 3) & 31))
+        # GS PSMCT16 uses A1:B5:G5:R5 bit order (gsKit fromRGBto16).
+        result.append(0x8000 | (((b >> 3) & 31) << 10) |
+                      (((g >> 3) & 31) << 5) | ((r >> 3) & 31))
     return result
 
 def c_array(name, values):
