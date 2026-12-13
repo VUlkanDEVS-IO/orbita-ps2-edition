@@ -27,7 +27,7 @@ static char g_title[64];
 
 static void state_lock(void){g_intr_state=DIntr();}
 static void state_unlock(void){if(g_intr_state)EIntr();}
-static void status_log(const char *line){if(line)xc_log("[ORBITA] %s",line);}
+static void status_log(void *user,const char *line){(void)user;if(line)xc_log("[ORBITA] %s",line);}
 static void on_video(void *user,const uint8_t *au,size_t n,const xcw_au_info_t *info){
  (void)user;(void)au;(void)n;(void)info;
  g_video_frames++;
@@ -84,7 +84,7 @@ static void webrtc_thread(void *arg){
    char *answer=xsm_rtc_take_answer(&g_machine,g_pc_gen);
    xs_cands_t rem;int n,i;
    memset(&rem,0,sizeof(rem));
-   n=xsm_rtc_take_remote(&g_machine,g_pc_gen,rem.c,XS_MAX_REMOTE);
+   n=xsm_rtc_take_remote(&g_machine,g_pc_gen,rem.c,XSM_MAX_REMOTE);
    for(i=0;i<n;i++)(void)xcw_add_remote_candidate(g_pc,rem.c[i]);
    if(answer){
     /* Remote ICE candidates are installed before SRD, as required by the
@@ -108,7 +108,7 @@ static void session_thread(void *arg){
  rc=xsm_thread_run(&g_machine);
  g_session_done=1;
  state_lock();
- if(rc<0 || xsm_phase(&g_machine)==XSM_P_ERROR){g_status_dummy:;}
+ if(rc<0 || xsm_phase(&g_machine)==XSM_P_ERROR)xc_log("[ORBITA] session task ended with an error");
  state_unlock();
  g_active=0;
  ExitDeleteThread();
@@ -127,8 +127,8 @@ int orbita_session_start(const char *id,const char *name){
  g_webrtc_tid=CreateThread(&t);if(g_webrtc_tid<0){g_active=0;return -1;}
  if(StartThread(g_webrtc_tid,0)<0){DeleteThread(g_webrtc_tid);g_active=0;return -1;}
  memset(&t,0,sizeof(t));t.func=session_thread;t.stack=g_session_stack;t.stack_size=sizeof(g_session_stack);t.gp_reg=_gp;t.initial_priority=38;
- g_session_tid=CreateThread(&t);if(g_session_tid<0){g_cancel=1;return -1;}
- if(StartThread(g_session_tid,0)<0){DeleteThread(g_session_tid);g_cancel=1;return -1;}
+ g_session_tid=CreateThread(&t);if(g_session_tid<0){g_cancel=1;g_active=0;return -1;}
+ if(StartThread(g_session_tid,0)<0){DeleteThread(g_session_tid);g_session_tid=-1;g_cancel=1;g_active=0;return -1;}
  return 0;
 }
 void orbita_session_cancel(void){g_cancel=1;xsm_request_stop(&g_machine);}
@@ -147,6 +147,6 @@ void orbita_session_snapshot(orbita_session_status_t *out){
 void orbita_session_set_pad(const struct padButtonStatus *pad){
  xcp_gamepad_t frame;xcw_t *pc;
  if(!pad)return;
- orbita_input_make_frame(pad,&frame);
+ if(orbita_input_make_frame(pad,&frame)!=0)return;
  state_lock();pc=g_pc;if(pc)xcw_set_gamepad(pc,&frame);state_unlock();
 }
