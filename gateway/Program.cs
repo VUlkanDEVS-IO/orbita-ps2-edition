@@ -5,6 +5,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace DARKZserver;
 
@@ -176,9 +177,13 @@ internal sealed class ServerForm : Form
             var id = _clientId.Text.Trim(); SaveClientId(id);
             if (await _identity.TryRefreshAsync(id, ct)) { SetAuth("Sessão Microsoft renovada. Perfil Xbox ainda não validado.", "Sessão restaurada; refresh token protegido pelo DPAPI."); Log("Sessão Microsoft renovada."); return; }
             var device = await _identity.BeginAsync(id, ct);
-            SetAuth("Aguardando aprovação no navegador…", $"CÓDIGO: {device.UserCode}  •  {device.VerificationUri}");
-            Log("Código Microsoft solicitado. Tokens não são exibidos no log."); OpenUrl(device.VerificationUri);
+            SetAuth("Aguardando confirmação no Chrome…", "Código de acesso: " + device.UserCode);
+            Log("Código Microsoft solicitado. Abrindo Chrome para autenticação.");
+            using var loginWindow = new DeviceLoginForm(device.UserCode, device.VerificationUri);
+            loginWindow.Show(this);
+            OpenChrome(device.VerificationUri);
             var token = await _identity.PollAsync(id, device, ct);
+            if (!loginWindow.IsDisposed) loginWindow.Close();
             SetAuth("Microsoft autorizado. Perfil Xbox ainda não validado.", "Autorização concluída; refresh token protegido pelo DPAPI do Windows.");
             Log($"OAuth Microsoft concluído; access token válido por aproximadamente {token.ExpiresIn}s.");
         }
@@ -246,4 +251,77 @@ internal sealed class ServerForm : Form
     private void Log(string message) { if (!IsDisposed && _log.IsHandleCreated) _log.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}"); }
     private void Ui(Action action) { if (!IsDisposed && IsHandleCreated) BeginInvoke(action); }
     private static void OpenUrl(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { MessageBox.Show("Não foi possível abrir o navegador: " + ex.Message, "DARKZ", MessageBoxButtons.OK, MessageBoxIcon.Warning); } }
+
+    private static void OpenChrome(string url)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe")
+        };
+        string? chrome = candidates.FirstOrDefault(File.Exists);
+        if (chrome is null)
+        {
+            try
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe")
+                    ?? Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe");
+                chrome = key?.GetValue(null) as string;
+            }
+            catch { }
+        }
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(chrome) && File.Exists(chrome))
+                Process.Start(new ProcessStartInfo(chrome, "--new-window \"" + url + "\"") { UseShellExecute = false });
+            else
+                Process.Start(new ProcessStartInfo("chrome.exe", "--new-window \"" + url + "\"") { UseShellExecute = true });
+        }
+        catch
+        {
+            MessageBox.Show("O Google Chrome não foi encontrado. Instale-o ou abra manualmente: " + url, "DARKZ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+}
+
+internal sealed class DeviceLoginForm : Form
+{
+    private readonly string _url;
+    public DeviceLoginForm(string code, string url)
+    {
+        _url = url;
+        Text = "DARKZ • Entrar com Microsoft";
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        StartPosition = FormStartPosition.CenterParent;
+        ClientSize = new Size(520, 330);
+        MaximizeBox = false; MinimizeBox = false;
+        BackColor = Color.FromArgb(10, 13, 19); ForeColor = Color.White;
+        Font = new Font("Segoe UI", 10F);
+        var eyebrow = new Label { Text = "DARKZ  /  MICROSOFT ACCOUNT", AutoSize = true, Location = new Point(30, 24), ForeColor = Color.FromArgb(69, 205, 125), Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold) };
+        var heading = new Label { Text = "Confirme seu acesso", AutoSize = true, Location = new Point(30, 58), ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 22F, FontStyle.Bold) };
+        var instructions = new Label { Text = "O Chrome foi aberto na página oficial da Microsoft. Digite este código para autorizar o DARKZ:", AutoSize = false, Size = new Size(455, 48), Location = new Point(32, 112), ForeColor = Color.FromArgb(151, 164, 182) };
+        var codeBox = new TextBox { Text = code, ReadOnly = true, TextAlign = HorizontalAlignment.Center, Font = new Font("Segoe UI Black", 25F, FontStyle.Bold), Location = new Point(30, 170), Size = new Size(455, 54), BackColor = Color.FromArgb(21, 27, 37), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        var copy = new Button { Text = "COPIAR CÓDIGO", Location = new Point(30, 246), Size = new Size(180, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(27, 35, 47), ForeColor = Color.White, Cursor = Cursors.Hand };
+        copy.FlatAppearance.BorderSize = 0; copy.Click += (_, _) => { Clipboard.SetText(code); copy.Text = "CÓDIGO COPIADO"; };
+        var open = new Button { Text = "ABRIR NO CHROME", Location = new Point(222, 246), Size = new Size(263, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(16, 124, 64), ForeColor = Color.White, Cursor = Cursors.Hand };
+        open.FlatAppearance.BorderSize = 0; open.Click += (_, _) => OpenAgain();
+        Controls.AddRange([eyebrow, heading, instructions, codeBox, copy, open]);
+        AcceptButton = open;
+    }
+    private void OpenAgain()
+    {
+        try
+        {
+            var path = new[]
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe")
+            }.FirstOrDefault(File.Exists);
+            if (path is not null) Process.Start(new ProcessStartInfo(path, "--new-window \"" + _url + "\"") { UseShellExecute = false });
+            else Process.Start(new ProcessStartInfo("chrome.exe", "--new-window \"" + _url + "\"") { UseShellExecute = true });
+        }
+        catch { MessageBox.Show("Não foi possível abrir o Chrome. Acesse: " + _url, "DARKZ"); }
+    }
 }
