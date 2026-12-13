@@ -185,7 +185,8 @@ int main(int argc,char **argv){
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
   }
-  darkz_bridge_poll();\n  usleep(16000);
+  darkz_bridge_poll();
+  usleep(16000);
  }
  return 0;
 }
