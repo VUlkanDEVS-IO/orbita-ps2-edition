@@ -3,7 +3,7 @@ EE_OBJS = main.o xui_ps2.o orbita_input.o game_art.o orbita/orbita_login_task.o 
           orbita/login/xbox_auth.o orbita/login/login_flow.o orbita/login/https.o \
           orbita/login/http_parse.o orbita/login/ca_roots.o orbita/login/cjson/cJSON.o \
           orbita/login/xc_port_ps2.o orbita/catalog/xc_catalog.o \
-          orbita/catalog/xcc_port_ps2.o orbita/catalog/xcc_image.o \
+          orbita/catalog/xcc_port_ps2.o orbita/catalog/xcc_image.o orbita/catalog/xcc_parse.o \
           orbita/session/xc_session.o orbita/session/xs_machine.o orbita/session/xs_port_ps2.o \
           orbita/webrtc/xc_proto.o \
           DEV9_irx.o NETMAN_irx.o SMAP_irx.o LIBSD_irx.o PS2SND_irx.o
