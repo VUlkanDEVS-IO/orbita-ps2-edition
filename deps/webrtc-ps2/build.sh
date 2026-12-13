@@ -38,7 +38,8 @@ while read -r src obj; do "$CC" "${MBEDFLAGS[@]}" -c "$src" -o "$obj"; done < "$
 SRTP="$SRC/libsrtp"
 # PS2SDK newlib uses uint32_t as unsigned long; keep libsrtp declarations consistent.
 sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/srtp/srtp.c"
-sed -i -e "s/unsigned int ssrc/uint32_t ssrc/g" "$SRTP/include/srtp.h"
+# Keep public prototypes ABI-identical to PS2SDK uint32_t definitions.
+sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/include/srtp.h"
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
