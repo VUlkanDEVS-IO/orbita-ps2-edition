@@ -339,9 +339,7 @@ edit('sctp.c', '''  usrsctp_init(0, sctp_outgoing_data_cb, NULL);''',
      '''  /* [XC360] no "SCTP timer"/"iterator" threads on bare metal: the caller
    * drives timers through sctp_usrsctp_handle_timers(). */
   usrsctp_init_nothreads(0, sctp_outgoing_data_cb, NULL);''')
-edit('sctp.c', '''#include "dtls_srtp.h"
-#include "sctp.h"''', '''#include "dtls_srtp.h"
-#include "ports.h"
+edit('sctp.c', '''#include "sctp.h"''', '''#include "ports.h"
 #include "sctp.h"''')
 with open(os.path.join(src, 'sctp.c'), 'a', encoding='utf-8') as f:
     f.write('''
