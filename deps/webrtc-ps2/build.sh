@@ -29,7 +29,7 @@ rm -f "$SRC"/libpeer/src/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport
 python3 "$HERE/patches/patch_usrsctp.py" "$SRC/usrsctp"
 FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_THREADS=1 -D_POSIX_READER_WRITER_LOCKS=1"
 # mbedTLS is built once as a superset for HTTPS login + DTLS-SRTP.
-MBEDFLAGS="$FLAGS -I$HERE -I$MBED/include -I$MBED/library -DMBEDTLS_CONFIG_FILE=\\\"xc360_mbedtls_webrtc_config.h\\\""
+MBEDFLAGS=( $FLAGS -I"$HERE" -I"$MBED/include" -I"$MBED/library" '-DMBEDTLS_CONFIG_FILE="xc360_mbedtls_webrtc_config.h"' )
 : > "$ROOT/obj/mbedtls.list"
 for f in "$MBED"/library/*.c; do echo "$f $ROOT/obj/mbedtls/$(basename "${f%.c}").o" >> "$ROOT/obj/mbedtls.list"; done
 while read -r src obj; do "$CC" "${MBEDFLAGS[@]}" -c "$src" -o "$obj"; done < "$ROOT/obj/mbedtls.list"
@@ -75,7 +75,7 @@ while read -r src obj; do "$CC" $UFLAGS -c "$src" -o "$obj"; done < "$ROOT/obj/u
 "$AR" rcs "$ROOT/lib/libusrsctp-xc.a" "$ROOT"/obj/usrsctp/*.o
 # libpeer core + PS2 socket/time/UDP port adapters.
 P="$SRC/libpeer/src"
-PFLAGS="$FLAGS -DCONFIG_USE_LWIP=0 -DCONFIG_USE_USRSCTP=1 -DLOG_REDIRECT=1 -DLOG_LEVEL=2 -DCONFIG_DTLS_USE_ECDSA=1 -DDISABLE_PEER_SIGNALING=1 -DMBEDTLS_CONFIG_FILE=\\\"xc360_mbedtls_webrtc_config.h\\\" -I$P -I$U -I$ROOT/include -I$HERE -I$MBED/include"
+PFLAGS=( $FLAGS -DCONFIG_USE_LWIP=0 -DCONFIG_USE_USRSCTP=1 -DLOG_REDIRECT=1 -DLOG_LEVEL=2 -DCONFIG_DTLS_USE_ECDSA=1 -DDISABLE_PEER_SIGNALING=1 '-DMBEDTLS_CONFIG_FILE="xc360_mbedtls_webrtc_config.h"' -I"$P" -I"$U" -I"$ROOT/include" -I"$HERE" -I"$MBED/include" )
 : > "$ROOT/obj/peer.list"
 for f in address agent base64 dtls_srtp ice peer peer_connection rtcp rtp sctp sdp stun utils; do
  echo "$P/$f.c $ROOT/obj/peer/$f.o" >> "$ROOT/obj/peer.list"
