@@ -34,6 +34,7 @@ static t_ip_info netinfo;
 static GSGLOBAL *gs;
 static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
+static int iop_ready=0, network_attempted=0;
 static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
 static int catalog_initialized=0, catalog_worker_started=0, cloud_selected=0;
@@ -55,10 +56,15 @@ static xcc_rows_t cloud_rows;
 
 static void format_ipv4(char *out,const void *address);
 
-static int start_network(void){
- struct ip4_addr ip,mask,gw; int r,i;
+static int prepare_iop(void){
  sceSifInitRpc(0); while(!SifIopReset("",0)){} while(!SifIopSync()){}
  sceSifInitRpc(0); SifLoadFileInit(); SifInitIopHeap(); sbv_patch_enable_lmb();
+ iop_ready=1;
+ return 0;
+}
+static int start_network(void){
+ struct ip4_addr ip,mask,gw; int r,i;
+ if(!iop_ready)return -8;
  r=SifExecModuleBuffer(DEV9_irx,size_DEV9_irx,0,NULL,NULL); if(r<0)return -1;
  r=SifExecModuleBuffer(NETMAN_irx,size_NETMAN_irx,0,NULL,NULL); if(r<0)return -2;
  r=SifExecModuleBuffer(SMAP_irx,size_SMAP_irx,0,NULL,NULL); if(r<0)return -3;
@@ -84,6 +90,10 @@ static int start_network(void){
   }
  }
  return 0;
+}
+static int ensure_network(void){
+ if(!network_attempted){network_attempted=1;net_error=start_network();}
+ return net_error;
 }
 static void sound_init(void){
  int r;
@@ -116,7 +126,7 @@ static void format_ipv4(char *out,const void *address){
  sprintf(out,"%u.%u.%u.%u",b[0],b[1],b[2],b[3]);
 }
 static void network_page(void){
- char s[80]; header("DIAGNOSTICO ETHERNET"); box(24,112,592,294,PANEL);
+ char s[80]; (void)ensure_network(); header("DIAGNOSTICO ETHERNET"); box(24,112,592,294,PANEL);
  label(44,132,.52f,WHITE,"DEV9 / SMAP / TCP-IP");
 label(44,166,.38f,MUTED,"Driver"); label(330,166,.38f,net_ok?GREEN:RED,net_ok?"INICIALIZADO":"FALHOU");
  label(44,202,.38f,MUTED,"Cabo / link"); label(330,202,.38f,link_ok?GREEN:AMBER,link_ok?"CONECTADO":"SEM LINK");
@@ -223,7 +233,7 @@ static void render(void){
 }
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
- net_error=start_network(); graphics_init();
+ net_error=-8; (void)prepare_iop(); graphics_init();
  { xcc_config_t cfg; xcc_config_defaults(&cfg); cfg.market="BR"; cfg.language="pt-BR"; cfg.max_covers=4; cfg.max_heroes=1; cfg.mru_max=8; catalog_initialized=(xcc_init(&cfg)==0); }
  sound_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
@@ -245,14 +255,14 @@ int main(int argc,char **argv){
      if((pressed&PAD_UP)&&!(previous&PAD_UP))quick_selected=(quick_selected+3)%4;
      if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))quick_selected=(quick_selected+1)%4;
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){
-       if(quick_selected==0){orbita_login_snapshot(&login_status);if(!login_status.done)orbita_login_start();page=4;}
+       if(quick_selected==0){orbita_login_snapshot(&login_status);if(!login_status.done){(void)ensure_network();orbita_login_start();}page=4;}
        else if(quick_selected==1)page=2;else if(quick_selected==2)page=3;else page=6;
       }
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=quick_return_page;
     }else if(page==0){
      if((pressed&PAD_LEFT)&&!(previous&PAD_LEFT))selected=(selected+3)%4;
      if((pressed&PAD_RIGHT)&&!(previous&PAD_RIGHT))selected=(selected+1)%4;
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){orbita_login_snapshot(&login_status);if(!login_status.done)orbita_login_start();page=4;}
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){orbita_login_snapshot(&login_status);if(!login_status.done){(void)ensure_network();orbita_login_start();}page=4;}
     }else if(page==4 && login_status.done && login_status.result==0){
       int n=cloud_rows.row[XCC_ROW_ALL].n;
       if((pressed&PAD_UP)&&!(previous&PAD_UP)&&n>0)cloud_selected=(cloud_selected+n-1)%n;
@@ -262,7 +272,7 @@ int main(int argc,char **argv){
        if(games && cloud_selected<ng && orbita_session_start(games[cloud_selected].id,games[cloud_selected].name)==0)page=7;
       }
      }else if(page==4){
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)&&!login_status.running)orbita_login_start();
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)&&!login_status.running){(void)ensure_network();orbita_login_start();}
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     }else if(page==7){
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE)){orbita_session_cancel();page=4;}
