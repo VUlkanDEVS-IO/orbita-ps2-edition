@@ -56,6 +56,14 @@ edit('netinet/sctp_os_userspace.h', '''#include <netinet/in.h>
 /* PS2SDK tcpip.h provides lwIP socket ABI, not BSD compatibility names. */
 #include <stdint.h>
 #include <stddef.h>
+/* PS2SDK's TCP/IP header is IPv4-only; provide BSD names used by usrsctp. */
+struct sockaddr_in6;
+#ifndef IPVERSION
+#define IPVERSION 4
+#endif
+#ifndef IP_DF
+#define IP_DF 0x4000
+#endif
 /* PS2SDK's lwIP socket headers omit POSIX ancillary-data declarations. */
 #ifndef ORBITA_PS2_CMSG_COMPAT
 #define ORBITA_PS2_CMSG_COMPAT
