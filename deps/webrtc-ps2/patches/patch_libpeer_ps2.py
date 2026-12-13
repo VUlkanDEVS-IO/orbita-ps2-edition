@@ -65,6 +65,14 @@ edit("utils.c",
 
 # PS2SDK's lwIP is IPv4-only; libpeer's default Address embeds an IPv6
 # sockaddr and uses inet_pton/inet_ntop, which PS2SDK does not provide.
+edit("address.c",
+"""#include "utils.h"""",
+"""#include "utils.h"
+#if defined(__PS2__)
+#include <tcpip.h>
+extern int libcglue_inet_aton(const char *cp, ip4_addr_t *addr);
+extern char *libcglue_inet_ntoa(const ip4_addr_t *addr);
+#endif""")
 edit("address.h",
 """#define ADDRSTRLEN INET6_ADDRSTRLEN""",
 """#if defined(__PS2__)
@@ -151,7 +159,7 @@ edit("address.c",
 }""",
 """int addr_from_string(const char* buf, Address* addr) {
 #if defined(__PS2__)
-  if (inet_aton(buf, &addr->sin.sin_addr) == 1) {
+  if (libcglue_inet_aton(buf, (ip4_addr_t *)&addr->sin.sin_addr) == 1) {
     addr_set_family(addr, AF_INET);
     return 1;
   }
@@ -184,7 +192,7 @@ edit("address.c",
   const char* ipv4;
   if (!buf || len == 0 || addr->family != AF_INET) return 0;
   memset(buf, 0, len);
-  ipv4 = inet_ntoa(addr->sin.sin_addr);
+  ipv4 = libcglue_inet_ntoa((const ip4_addr_t *)&addr->sin.sin_addr);
   if (!ipv4) return 0;
   snprintf(buf, len, "%s", ipv4);
   return 1;
