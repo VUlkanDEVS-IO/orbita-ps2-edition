@@ -89,7 +89,7 @@ static void header(const char *v){
  label(490,18,.36f,MUTED,"DEV BUILD"); label(24,72,.48f,WHITE,v);
 }
 static void home(void){
- darkz_xui_home(gs,font,selected,net_ok && link_ok && dhcp_ok);
+ darkz_xui_home(gs,font,selected,darkz_bridge_connected());
 }
 static void format_ipv4(char *out,const void *address){
  const unsigned char *b=(const unsigned char*)address;
