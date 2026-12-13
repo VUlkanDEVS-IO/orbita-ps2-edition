@@ -71,7 +71,7 @@ while read -r src obj; do "$CC" $FLAGS -DHAVE_CONFIG_H -I"$SRTP" -I"$SRTP/includ
 cp "$SRTP/include/srtp.h" "$SRTP/crypto/include/"{auth.h,cipher.h,crypto_types.h} "$ROOT/include/srtp2/"
 # usrsctp: AF_CONN only, no background threads.
 U="$SRC/usrsctp"
-UFLAGS="$FLAGS -DINET -UINET6 -D__Userspace__ -D__PS2__ -DXCW_BAREMETAL -DSCTP_SIMPLE_ALLOCATOR -DSCTP_PROCESS_LEVEL_LOCKS -Wno-address-of-packed-member -Wno-deprecated-declarations -I$U"
+UFLAGS="$FLAGS -D__Userspace__ -D__PS2__ -DXCW_BAREMETAL -DSCTP_SIMPLE_ALLOCATOR -DSCTP_PROCESS_LEVEL_LOCKS -Wno-address-of-packed-member -Wno-deprecated-declarations -I$U"
 : > "$ROOT/obj/usrsctp.list"
 for f in netinet/sctp_asconf.c netinet/sctp_auth.c netinet/sctp_bsd_addr.c netinet/sctp_callout.c netinet/sctp_cc_functions.c netinet/sctp_crc32.c netinet/sctp_indata.c netinet/sctp_input.c netinet/sctp_output.c netinet/sctp_pcb.c netinet/sctp_peeloff.c netinet/sctp_sha1.c netinet/sctp_ss_functions.c netinet/sctp_sysctl.c netinet/sctp_timer.c netinet/sctp_userspace.c netinet/sctp_usrreq.c netinet/sctputil.c netinet6/sctp6_usrreq.c user_environment.c user_mbuf.c user_recv_thread.c user_socket.c; do
  echo "$U/$f $ROOT/obj/usrsctp/$(basename "${f%.c}").o" >> "$ROOT/obj/usrsctp.list"
