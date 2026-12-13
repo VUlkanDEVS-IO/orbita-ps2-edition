@@ -52,10 +52,15 @@ edit("utils.c",
     s[i] = alphanum[rand() % (sizeof(alphanum) - 1)];
   }""",
 """  unsigned char rnd[256];
-  int n = len < (int)sizeof(rnd) ? len : (int)sizeof(rnd);
-  ports_random_bytes(rnd, (size_t)n);
-  for (i = 0; i < len; ++i) {
-    s[i] = alphanum[rnd[i % n] % (sizeof(alphanum) - 1)];
+  int offset = 0;
+  while (offset < len) {
+    int n = len - offset;
+    if (n > (int)sizeof(rnd)) n = (int)sizeof(rnd);
+    ports_random_bytes(rnd, (size_t)n);
+    for (i = 0; i < n; ++i) {
+      s[offset + i] = alphanum[rnd[i] % (sizeof(alphanum) - 1)];
+    }
+    offset += n;
   }""")
 
 # PS2SDK's lwIP is IPv4-only; libpeer's default Address embeds an IPv6
@@ -193,6 +198,25 @@ edit("address.c",
       return inet_ntop(AF_INET, &addr->sin.sin_addr, buf, len) != NULL;
   }
   return 0;
+#endif
+}""")
+
+
+edit("address.c",
+"""int addr_equal(const Address* a, const Address* b) {
+  // TODO
+  return 1;
+}""",
+"""int addr_equal(const Address* a, const Address* b) {
+  if (!a || !b || a->family != b->family || a->port != b->port) return 0;
+#if defined(__PS2__)
+  return a->sin.sin_addr.s_addr == b->sin.sin_addr.s_addr;
+#else
+  if (a->family == AF_INET6) {
+    return memcmp(&a->sin6.sin6_addr, &b->sin6.sin6_addr,
+                  sizeof(a->sin6.sin6_addr)) == 0;
+  }
+  return a->sin.sin_addr.s_addr == b->sin.sin_addr.s_addr;
 #endif
 }""")
 
