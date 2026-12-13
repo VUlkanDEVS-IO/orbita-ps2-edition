@@ -9,7 +9,7 @@ EE_OBJS = main.o xui_ps2.o orbita_input.o game_art.o orbita/orbita_login_task.o 
           DEV9_irx.o NETMAN_irx.o SMAP_irx.o LIBSD_irx.o PS2SND_irx.o
 EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/dma/include
 EE_INCS += -Iorbita -Iorbita/login -Iorbita/catalog -I$(PS2DEV)/webrtc-ps2/include -I$(PS2DEV)/webrtc-ps2/include/srtp2
-EE_CFLAGS += -DMBEDTLS_CONFIG_FILE=\"orbita_ps2_mbedtls_config.h\"
+EE_CFLAGS += -DMBEDTLS_CONFIG_FILE=\"xc360_mbedtls_webrtc_config.h\"
 EE_LDFLAGS += -L$(GSKIT)/lib -L$(PS2DEV)/webrtc-ps2/lib
 EE_LIBS = -lpad -lps2snd -lnetman -lps2ip -ldebug -lpatches -lgskit -ldmakit -lpeer-xc -lusrsctp-xc -lsrtp2-xc -lmbedtls-xcwebrtc
 
