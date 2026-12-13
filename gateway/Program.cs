@@ -34,6 +34,11 @@ internal sealed class ServerForm : Form
     private readonly TextBox _log = new();
     private readonly MicrosoftDeviceFlow _identity = new();
     private readonly CatalogCache _catalog = new();
+    private readonly TrackBar _volume = new() { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10 };
+    private readonly TrackBar _brightness = new() { Minimum = 20, Maximum = 100, Value = 100, TickFrequency = 10 };
+    private readonly Label _volumeValue = new();
+    private readonly Label _brightnessValue = new();
+    private readonly Button _catalogButton = new();
     private CancellationTokenSource? _stop;
     private CancellationTokenSource? _authStop;
     private TcpListener? _tcp;
@@ -43,8 +48,8 @@ internal sealed class ServerForm : Form
     public ServerForm()
     {
         Text = "DARKZserver";
-        MinimumSize = new Size(700, 650);
-        Size = new Size(800, 720);
+        MinimumSize = new Size(980, 700);
+        Size = new Size(1120, 760);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(14, 18, 27);
         ForeColor = Color.White;
@@ -52,7 +57,10 @@ internal sealed class ServerForm : Form
 
         var brand = new Label { Text = "DARKZserver", Font = new Font("Segoe UI Semibold", 25F, FontStyle.Bold),
             ForeColor = Color.FromArgb(90, 220, 150), AutoSize = true, Location = new Point(28, 18) };
-        var subtitle = new Label { Text = "PS2 LAN BRIDGE  •  OPL / DARKZ ELF", ForeColor = Color.FromArgb(155, 170, 190),
+        var xboxMark = new Label { Text = "X", Font = new Font("Segoe UI Black", 24F, FontStyle.Bold),
+            ForeColor = Color.White, BackColor = Color.FromArgb(16, 124, 16), TextAlign = ContentAlignment.MiddleCenter,
+            Size = new Size(46, 46), Location = new Point(290, 16) };
+        var subtitle = new Label { Text = "XBOX CLOUD COMPANION  •  PS2 / OPL / DARKZ ELF", ForeColor = Color.FromArgb(155, 170, 190),
             AutoSize = true, Location = new Point(32, 64) };
 
         _state.SetBounds(32, 100, 680, 28);
@@ -82,14 +90,40 @@ internal sealed class ServerForm : Form
             Location = new Point(32, 414), Size = new Size(700, 32) };
         var cacheInfo = new Label { Text = "Cache de capas: 128 px • JPEG • até 48 KB por capa • limite de 24 MB",
             ForeColor = Color.FromArgb(140, 160, 180), AutoSize = true, Location = new Point(32, 448) };
-        var logTitle = new Label { Text = "ATIVIDADE", ForeColor = Color.FromArgb(90, 220, 150),
+        var settingsTitle = new Label { Text = "CONTROLES REMOTOS DO PS2", ForeColor = Color.FromArgb(90, 220, 150),
+            AutoSize = true, Location = new Point(760, 104) };
+        var volumeTitle = new Label { Text = "VOLUME DO CONSOLE", ForeColor = Color.Gainsboro,
+            AutoSize = true, Location = new Point(760, 142) };
+        _volume.SetBounds(756, 168, 290, 42); _volume.BackColor = BackColor;
+        _volumeValue.SetBounds(1050, 174, 55, 24); _volumeValue.ForeColor = Color.White;
+        var brightnessTitle = new Label { Text = "BRILHO DA INTERFACE DARKZ", ForeColor = Color.Gainsboro,
+            AutoSize = true, Location = new Point(760, 228) };
+        _brightness.SetBounds(756, 254, 290, 42); _brightness.BackColor = BackColor;
+        _brightnessValue.SetBounds(1050, 260, 55, 24); _brightnessValue.ForeColor = Color.White;
+        _volume.ValueChanged += (sender, args) => UpdateSettingLabels();
+        _brightness.ValueChanged += (sender, args) => UpdateSettingLabels();
+        var settingsNote = new Label { Text = "Os ajustes são enviados ao ELF pela rede; brilho afeta a imagem DARKZ, não a TV.",
+            ForeColor = Color.FromArgb(140, 160, 180), AutoSize = false, Size = new Size(340, 42),
+            Location = new Point(760, 300) };
+        var catalogTitle = new Label { Text = "JOGOS E CATÁLOGO", ForeColor = Color.FromArgb(90, 220, 150),
+            AutoSize = true, Location = new Point(760, 362) };
+        _catalogButton.SetBounds(760, 394, 300, 42); _catalogButton.Text = "ABRIR CATÁLOGO XBOX";
+        StyleButton(_catalogButton, Color.FromArgb(16, 124, 64));
+        _catalogButton.Click += (sender, args) => Process.Start(new ProcessStartInfo("https://www.xbox.com/pt-BR/play") { UseShellExecute = true });
+        var catalogNote = new Label { Text = "Catálogo oficial abre no navegador. A lista nativa no PS2 aguarda uma fonte Xbox autorizada/estável.",
+            ForeColor = Color.FromArgb(140, 160, 180), AutoSize = false, Size = new Size(340, 58),
+            Location = new Point(760, 444) };
+        var logTitle = new Label { Text = "ATIVIDADE / CONEXÕES", ForeColor = Color.FromArgb(90, 220, 150),
             AutoSize = true, Location = new Point(32, 482) };
-        _log.SetBounds(32, 508, 700, 150); _log.Multiline = true; _log.ReadOnly = true;
+        _log.SetBounds(32, 508, 1020, 170); _log.Multiline = true; _log.ReadOnly = true;
         _log.ScrollBars = ScrollBars.Vertical; _log.BackColor = Color.FromArgb(8, 12, 19);
         _log.ForeColor = Color.FromArgb(205, 218, 232); _log.BorderStyle = BorderStyle.FixedSingle;
 
-        Controls.AddRange([brand, subtitle, _state, _ip, _toggle, authTitle, clientLabel, _clientId,
-            _login, _authStatus, _deviceCode, info, cacheInfo, logTitle, _log]);
+        Controls.AddRange([brand, xboxMark, subtitle, _state, _ip, _toggle, authTitle, clientLabel, _clientId,
+            _login, _authStatus, _deviceCode, info, cacheInfo, settingsTitle, volumeTitle, _volume, _volumeValue,
+            brightnessTitle, _brightness, _brightnessValue, settingsNote, catalogTitle, _catalogButton, catalogNote,
+            logTitle, _log]);
+        UpdateSettingLabels();
         FormClosing += async (_, _) => { _authStop?.Cancel(); await StopServerAsync(); _identity.Dispose(); };
         RefreshAddress();
     }
@@ -237,6 +271,7 @@ internal sealed class ServerForm : Form
                 }),
                 "GET_PROFILE" => JsonSerializer.Serialize(new { type = "PROFILE", state = "not_implemented", reason = "OAuth Microsoft não equivale a um perfil Xbox validado." }),
                 "GET_CATALOG" => CatalogPage(root),
+                "GET_SETTINGS" => JsonSerializer.Serialize(new { type = "SETTINGS", volume = _volume.Value, brightness = _brightness.Value }),
                 _ => JsonSerializer.Serialize(new { type = "NOT_IMPLEMENTED", message = "Operação indisponível nesta versão." })
             };
         }
@@ -303,6 +338,12 @@ internal sealed class ServerForm : Form
             if (ip is not null) return ip.Address.ToString();
         }
         return "IP não encontrado";
+    }
+
+    private void UpdateSettingLabels()
+    {
+        _volumeValue.Text = $"{_volume.Value}%";
+        _brightnessValue.Text = $"{_brightness.Value}%";
     }
 
     private void Log(string message)
