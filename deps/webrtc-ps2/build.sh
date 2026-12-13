@@ -80,7 +80,7 @@ while read -r src obj; do "$CC" $UFLAGS -c "$src" -o "$obj"; done < "$ROOT/obj/u
 "$AR" rcs "$ROOT/lib/libusrsctp-xc.a" "$ROOT"/obj/usrsctp/*.o
 # libpeer core + PS2 socket/time/UDP port adapters.
 P="$SRC/libpeer/src"
-PFLAGS=( $FLAGS -DCONFIG_USE_LWIP=0 -DCONFIG_USE_USRSCTP=1 -DLOG_REDIRECT=1 -DLOG_LEVEL=2 -DCONFIG_DTLS_USE_ECDSA=1 -DDISABLE_PEER_SIGNALING=1 '-DMBEDTLS_CONFIG_FILE="xc360_mbedtls_webrtc_config.h"' -I"$P" -I"$U" -I"$ROOT/include" -I"$HERE" -I"$MBED/include" )
+PFLAGS=( $FLAGS -D__PS2__ -DCONFIG_USE_LWIP=0 -DCONFIG_USE_USRSCTP=1 -DLOG_REDIRECT=1 -DLOG_LEVEL=2 -DCONFIG_DTLS_USE_ECDSA=1 -DDISABLE_PEER_SIGNALING=1 '-DMBEDTLS_CONFIG_FILE="xc360_mbedtls_webrtc_config.h"' -I"$P" -I"$U" -I"$ROOT/include" -I"$HERE" -I"$MBED/include" )
 : > "$ROOT/obj/peer.list"
 for f in address agent base64 dtls_srtp ice peer peer_connection rtcp rtp sctp sdp stun utils; do
  echo "$P/$f.c $ROOT/obj/peer/$f.o" >> "$ROOT/obj/peer.list"
