@@ -32,7 +32,7 @@ FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_T
 MBEDFLAGS="$FLAGS -I$HERE -I$MBED/include -I$MBED/library -DMBEDTLS_CONFIG_FILE=\\\"xc360_mbedtls_webrtc_config.h\\\""
 : > "$ROOT/obj/mbedtls.list"
 for f in "$MBED"/library/*.c; do echo "$f $ROOT/obj/mbedtls/$(basename "${f%.c}").o" >> "$ROOT/obj/mbedtls.list"; done
-while read -r src obj; do "$CC" $MBEDFLAGS -c "$src" -o "$obj"; done < "$ROOT/obj/mbedtls.list"
+while read -r src obj; do "$CC" "${MBEDFLAGS[@]}" -c "$src" -o "$obj"; done < "$ROOT/obj/mbedtls.list"
 "$AR" rcs "$ROOT/lib/libmbedtls-xcwebrtc.a" "$ROOT"/obj/mbedtls/*.o
 # libsrtp native AES-ICM/HMAC-SHA1 backend (no OpenSSL or extra crypto provider).
 SRTP="$SRC/libsrtp"
@@ -82,7 +82,7 @@ for f in address agent base64 dtls_srtp ice peer peer_connection rtcp rtp sctp s
 done
 echo "$HERE/socket_ps2.c $ROOT/obj/peer/socket_ps2.o" >> "$ROOT/obj/peer.list"
 echo "$HERE/ports_ps2.c $ROOT/obj/peer/ports_ps2.o" >> "$ROOT/obj/peer.list"
-while read -r src obj; do "$CC" $PFLAGS -c "$src" -o "$obj"; done < "$ROOT/obj/peer.list"
+while read -r src obj; do "$CC" "${PFLAGS[@]}" -c "$src" -o "$obj"; done < "$ROOT/obj/peer.list"
 "$AR" rcs "$ROOT/lib/libpeer-xc.a" "$ROOT"/obj/peer/*.o
 cp "$P"/*.h "$ROOT/include/"
 cp "$U/usrsctp.h" "$ROOT/include/"
