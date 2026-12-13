@@ -238,9 +238,20 @@ int main(int argc,char **argv){
       if((pressed&PAD_UP)&&!(previous&PAD_UP)&&n>0)cloud_selected=(cloud_selected+n-1)%n;
       if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN)&&n>0)cloud_selected=(cloud_selected+1)%n;
       if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){page=1;}
-     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
+     }else if(page==4){
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)&&!login_status.running)orbita_login_start();
+     if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
+    }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
+  }
+  if(catalog_initialized){
+   orbita_login_snapshot(&login_status);
+   if(login_status.done && login_status.result==0){
+    if(!catalog_worker_started){if(xcc_bg_start()==0)catalog_worker_started=1;}
+    xcc_poll();
+    (void)xcc_rows_copy(&cloud_rows);
+   }
   }
   usleep(16000);
  }
