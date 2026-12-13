@@ -1,4 +1,4 @@
-name: Build DARKZ PS2
+name: Build ORBITA PS2
 on:
   push:
     branches: [main]
@@ -47,23 +47,23 @@ jobs:
         run: make -C src/ps2 clean all
       - name: Verify MIPS ELF
         run: |
-          test -s src/ps2/DARKZ.ELF
+          test -s src/ps2/ORBITA.ELF
           file src/ps2/DARKZ.ELF
       - name: Package OPL release
         run: |
-          mkdir -p release/DARKZ-PS2/SOURCE
+          mkdir -p release/ORBITA-PS2/SOURCE
           cp src/ps2/DARKZ.ELF release/DARKZ-PS2/
           cp README.md LICENSE THIRD_PARTY.md release/DARKZ-PS2/
           cp docs/DARKZ_ARCHITECTURE.md docs/ORBITA_XUI_PORT.md docs/BUILD_54_BRIDGE_INTEGRATION.md docs/BUILD_55_WINDOWS_COMPANION.md release/DARKZ-PS2/
           mkdir -p release/DARKZ-PS2/PREVIEW
           cp preview/series-dashboard/*.png release/DARKZ-PS2/PREVIEW/
-          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/darkz_bridge.c src/ps2/darkz_bridge.h src/ps2/LIBSD_irx.c src/ps2/PS2SND_irx.c src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
+          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/orbita_input.c src/ps2/orbita_input.h src/ps2/LIBSD_irx.c src/ps2/PS2SND_irx.c src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
           cp tools/fetch_covers.py release/DARKZ-PS2/SOURCE/
           cd release
-          zip -r DARKZ-PS2-DEV.zip DARKZ-PS2
+          zip -r ORBITA-PS2-OPL.zip DARKZ-PS2
       - uses: actions/upload-artifact@v4
         with:
-          name: DARKZ-PS2-DEV
+          name: ORBITA-PS2-OPL
           path: release/DARKZ-PS2-DEV.zip
           if-no-files-found: error
 
