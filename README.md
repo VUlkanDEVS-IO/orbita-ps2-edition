@@ -50,3 +50,6 @@ A successful GitHub Actions build proves compilation and packaging only. It does
 - PS2SDK: PS2DEV community — https://github.com/ps2dev/ps2sdk
 - GSKit: PS2DEV community — https://github.com/ps2dev/gsKit
 - mbedTLS: Mbed TLS project — https://github.com/Mbed-TLS/mbedtls
+
+
+PS2 cross-build: the libsrtp PS2 ABI compatibility patch keeps `srtp.c`, `srtp.h`, and `srtp_priv.h` declarations aligned for the EE toolchain.
