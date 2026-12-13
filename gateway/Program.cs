@@ -39,6 +39,7 @@ internal sealed class ServerForm : Form
     private readonly Label _volumeValue = new();
     private readonly Label _brightnessValue = new();
     private readonly Button _catalogButton = new();
+    private readonly Button _sourceButton = new();
     private CancellationTokenSource? _stop;
     private CancellationTokenSource? _authStop;
     private TcpListener? _tcp;
@@ -62,6 +63,9 @@ internal sealed class ServerForm : Form
             Size = new Size(46, 46), Location = new Point(290, 16) };
         var subtitle = new Label { Text = "XBOX CLOUD COMPANION  •  PS2 / OPL / DARKZ ELF", ForeColor = Color.FromArgb(155, 170, 190),
             AutoSize = true, Location = new Point(32, 64) };
+        _sourceButton.SetBounds(760, 58, 300, 32); _sourceButton.Text = "PS2 OPEN SOURCE / CÓDIGO";
+        StyleButton(_sourceButton, Color.FromArgb(42, 58, 78));
+        _sourceButton.Click += (sender, args) => Process.Start(new ProcessStartInfo("https://github.com/VUlkanDEVS-IO/orbita-ps2-edition") { UseShellExecute = true });
 
         _state.SetBounds(32, 100, 680, 28);
         _state.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold);
@@ -120,7 +124,7 @@ internal sealed class ServerForm : Form
         _log.ForeColor = Color.FromArgb(205, 218, 232); _log.BorderStyle = BorderStyle.FixedSingle;
 
         Controls.AddRange([brand, xboxMark, subtitle, _state, _ip, _toggle, authTitle, clientLabel, _clientId,
-            _login, _authStatus, _deviceCode, info, cacheInfo, settingsTitle, volumeTitle, _volume, _volumeValue,
+            _login, _authStatus, _deviceCode, info, cacheInfo, _sourceButton, settingsTitle, volumeTitle, _volume, _volumeValue,
             brightnessTitle, _brightness, _brightnessValue, settingsNote, catalogTitle, _catalogButton, catalogNote,
             logTitle, _log]);
         UpdateSettingLabels();
