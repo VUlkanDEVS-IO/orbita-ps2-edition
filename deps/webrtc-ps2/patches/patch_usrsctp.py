@@ -123,9 +123,13 @@ edit('netinet/sctp_os_userspace.h', '''#if defined(INET) || defined(INET6)
 #include <ifaddrs.h>
 #endif''')
 
-edit('netinet/sctp_userspace.c', '''sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
+edit('netinet/sctp_userspace.c', '''#if !defined(_WIN32) && !defined(__native_client__)
+int
+sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
 {
-#if defined(INET) || defined(INET6)''', '''sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
+#if defined(INET) || defined(INET6)''', '''#if !defined(_WIN32) && !defined(__native_client__)
+int
+sctp_userspace_get_mtu_from_ifn(uint32_t if_index)
 {
 #if defined(__PS2__)
 \t/* AF_CONN uses the PS2 Ethernet adapter; no POSIX ifreq/ioctl API. */
