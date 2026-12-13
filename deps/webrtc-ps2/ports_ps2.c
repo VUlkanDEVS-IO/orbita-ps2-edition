@@ -60,7 +60,9 @@ int mdns_resolve_addr(const char* hostname, Address* addr) {
   return 0;
 }
 
-uint32_t ports_get_epoch_time() { return (uint32_t)xcw_now_ms(); }\n\nvoid ports_random_bytes(void *buf,size_t n){xcw_random(buf,n);}
+uint32_t ports_get_epoch_time(void) {
+  return (uint32_t)xcw_now_ms();
+}
 
 void ports_sleep_ms(int ms) { xcw_idle(ms); }
 
