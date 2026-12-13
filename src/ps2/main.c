@@ -18,6 +18,8 @@
 #include "xui_ps2.h"
 #include "game_art.h"
 #include "orbita_input.h"
+#include "orbita/orbita_login_task.h"
+#include "orbita/catalog/xc_catalog.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -33,6 +35,9 @@ static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
 static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
+static int catalog_initialized=0, catalog_worker_started=0, cloud_selected=0;
+static orbita_login_status_t login_status;
+static xcc_rows_t cloud_rows;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
 #define WHITE COL(245,248,255)
@@ -133,7 +138,7 @@ static void controls_page(void){
  label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void quick_page(void){
- const char *items[4]={"ORBITA CLOUD","REDE ETHERNET","CONTROLE","SOBRE ORBITA"};
+ const char *items[4]={"LOGIN / CATALOGO XBOX","REDE ETHERNET","CONTROLE","SOBRE ORBITA"};
  int i; header("MENU RAPIDO ORBITA");
  box(24,112,592,294,PANEL);
  label(44,138,.58f,WHITE,"ORBITA QUICK MENU");
@@ -165,9 +170,36 @@ static void cloud_page(void){
  label(44,340,.36f,MUTED,"estao sendo adaptados para PS2SDK/MIPS.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
+
+static void login_page(void){
+ int i,n=0; const xcc_item_t *items=NULL;
+ orbita_login_snapshot(&login_status);
+ header("CONTA MICROSOFT / CATALOGO");
+ box(24,108,592,300,PANEL);
+ label(42,126,.40f,CYAN,"LOGIN OFICIAL MICROSOFT - DEVICE CODE");
+ label(42,158,.36f,WHITE,login_status.status[0]?login_status.status:"Aguardando inicio do login.");
+ if(login_status.uri[0]){
+  label(42,202,.42f,AMBER,login_status.uri);
+  label(42,244,.34f,MUTED,"DIGITE ESTE CODIGO NO CELULAR:");
+  label(42,270,.72f,WHITE,login_status.code);
+ }
+ if(login_status.error[0])label(42,310,.32f,RED,login_status.error);
+ if(login_status.done && login_status.result==0){
+  label(42,310,.38f,GREEN,"CATALOGO REAL DA CONTA");
+  if(xcc_rows_copy(&cloud_rows) || cloud_rows.seq){n=cloud_rows.row[XCC_ROW_ALL].n;items=cloud_rows.row[XCC_ROW_ALL].items;}
+  if(n>0 && items){
+   for(i=0;i<5 && i<n;i++){int idx=(cloud_selected+i)%n;if(i==0)box(38,340,560,25,BLUE);label(48,344+i*20,.28f,i==0?CYAN:WHITE,items[idx].name[0]?items[idx].name:items[idx].id);}
+   label(42,424,.26f,MUTED,"CATALOGO CARREGADO | SESSAO DE JOGO: PROXIMA ETAPA");
+  }else label(42,352,.32f,MUTED,"Catalogo autenticado; carregando fileiras e capas...");
+ }else if(login_status.running){label(42,352,.30f,MUTED,"Aguarde. O login esta sendo executado no proprio PS2.");}
+ else if(!login_status.done){label(42,352,.30f,MUTED,"Pressione X para iniciar o login.");}
+ else{label(42,352,.30f,MUTED,"Pressione X para tentar novamente.");}
+ label(28,442,.34f,MUTED,"O: VOLTAR");
+}
+
 static void render(void){
  gsKit_clear(gs,BLACK);
- if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==5)quick_page(); else about_page();
+ if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==4)login_page(); else if(page==5)quick_page(); else about_page();
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
@@ -191,13 +223,21 @@ int main(int argc,char **argv){
     }else if(page==5){
      if((pressed&PAD_UP)&&!(previous&PAD_UP))quick_selected=(quick_selected+3)%4;
      if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN))quick_selected=(quick_selected+1)%4;
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=quick_selected+1;
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){
+       if(quick_selected==0){orbita_login_snapshot(&login_status);if(!login_status.done)orbita_login_start();page=4;}
+       else if(quick_selected==1)page=2;else if(quick_selected==2)page=3;else page=6;
+      }
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=quick_return_page;
     }else if(page==0){
      if((pressed&PAD_LEFT)&&!(previous&PAD_LEFT))selected=(selected+3)%4;
      if((pressed&PAD_RIGHT)&&!(previous&PAD_RIGHT))selected=(selected+1)%4;
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS))page=1;
-    }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){orbita_login_snapshot(&login_status);if(!login_status.done)orbita_login_start();page=4;}
+    }else if(page==4 && login_status.done && login_status.result==0){
+      int n=cloud_rows.row[XCC_ROW_ALL].n;
+      if((pressed&PAD_UP)&&!(previous&PAD_UP)&&n>0)cloud_selected=(cloud_selected+n-1)%n;
+      if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN)&&n>0)cloud_selected=(cloud_selected+1)%n;
+      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){page=1;}
+     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
   }
