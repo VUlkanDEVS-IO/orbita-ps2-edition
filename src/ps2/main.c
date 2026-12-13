@@ -16,6 +16,7 @@
 #include <gsToolkit.h>
 #include "xui_ps2.h"
 #include "game_art.h"
+#include "darkz_bridge.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -106,6 +107,7 @@ label(44,166,.38f,MUTED,"Driver"); label(330,166,.38f,net_ok?GREEN:RED,net_ok?"I
   format_ipv4(s,&netinfo.gw); label(44,350,.40f,WHITE,"GATEWAY:"); label(180,350,.40f,WHITE,s);
   if(dns_ok){label(44,384,.34f,MUTED,"IP DNS:");label(150,384,.34f,WHITE,dns_ip);}
  }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,316,.36f,MUTED,s);label(44,350,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
+ label(44,396,.30f,darkz_bridge_connected()?GREEN:AMBER,darkz_bridge_status());
  label(44,414,.28f,CYAN,"DNS OK nao significa login Xbox ou TLS validado.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
@@ -157,7 +159,7 @@ static void render(void){
 }
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
- net_error=start_network(); graphics_init();
+ net_error=start_network(); if(dhcp_ok)darkz_bridge_init(); graphics_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
  for(;;){
@@ -183,7 +185,7 @@ int main(int argc,char **argv){
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
   }
-  usleep(16000);
+  darkz_bridge_poll();\n  usleep(16000);
  }
  return 0;
 }
