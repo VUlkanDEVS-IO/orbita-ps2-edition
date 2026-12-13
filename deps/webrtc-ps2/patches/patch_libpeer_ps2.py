@@ -57,4 +57,143 @@ edit("utils.c",
   for (i = 0; i < len; ++i) {
     s[i] = alphanum[rnd[i % n] % (sizeof(alphanum) - 1)];
   }""")
+
+# PS2SDK's lwIP is IPv4-only; libpeer's default Address embeds an IPv6
+# sockaddr and uses inet_pton/inet_ntop, which PS2SDK does not provide.
+edit("address.h",
+"""#define ADDRSTRLEN INET6_ADDRSTRLEN""",
+"""#if defined(__PS2__)
+#define ADDRSTRLEN INET_ADDRSTRLEN
+#else
+#define ADDRSTRLEN INET6_ADDRSTRLEN
+#endif""")
+edit("address.h",
+"""  struct sockaddr_in sin;
+  struct sockaddr_in6 sin6;
+  uint16_t port;""",
+"""  struct sockaddr_in sin;
+#if !defined(__PS2__)
+  struct sockaddr_in6 sin6;
+#endif
+  uint16_t port;""")
+edit("address.c",
+"""void addr_set_family(Address* addr, int family) {
+  switch (family) {
+    case AF_INET6:
+      addr->family = AF_INET6;
+      break;
+    case AF_INET:
+    default:
+      addr->family = AF_INET;
+      break;
+  }
+}""",
+"""void addr_set_family(Address* addr, int family) {
+#if defined(__PS2__)
+  (void)family;
+  addr->family = AF_INET;
+#else
+  switch (family) {
+    case AF_INET6:
+      addr->family = AF_INET6;
+      break;
+    case AF_INET:
+    default:
+      addr->family = AF_INET;
+      break;
+  }
+#endif
+}""")
+edit("address.c",
+"""void addr_set_port(Address* addr, uint16_t port) {
+  addr->port = port;
+  switch (addr->family) {
+    case AF_INET6:
+      addr->sin6.sin6_port = htons(port);
+      break;
+    case AF_INET:
+    default:
+      addr->sin.sin_port = htons(port);
+      break;
+  }
+}""",
+"""void addr_set_port(Address* addr, uint16_t port) {
+  addr->port = port;
+#if defined(__PS2__)
+  addr->sin.sin_port = htons(port);
+#else
+  switch (addr->family) {
+    case AF_INET6:
+      addr->sin6.sin6_port = htons(port);
+      break;
+    case AF_INET:
+    default:
+      addr->sin.sin_port = htons(port);
+      break;
+  }
+#endif
+}""")
+edit("address.c",
+"""int addr_from_string(const char* buf, Address* addr) {
+  if (inet_pton(AF_INET, buf, &(addr->sin.sin_addr)) == 1) {
+    addr_set_family(addr, AF_INET);
+    return 1;
+  } else if (inet_pton(AF_INET6, buf, &(addr->sin6.sin6_addr)) == 1) {
+    addr_set_family(addr, AF_INET6);
+    return 1;
+  }
+  return 0;
+}""",
+"""int addr_from_string(const char* buf, Address* addr) {
+#if defined(__PS2__)
+  if (inet_aton(buf, &addr->sin.sin_addr) == 1) {
+    addr_set_family(addr, AF_INET);
+    return 1;
+  }
+  return 0;
+#else
+  if (inet_pton(AF_INET, buf, &(addr->sin.sin_addr)) == 1) {
+    addr_set_family(addr, AF_INET);
+    return 1;
+  } else if (inet_pton(AF_INET6, buf, &(addr->sin6.sin6_addr)) == 1) {
+    addr_set_family(addr, AF_INET6);
+    return 1;
+  }
+  return 0;
+#endif
+}""")
+edit("address.c",
+"""int addr_to_string(const Address* addr, char* buf, size_t len) {
+  memset(buf, 0, sizeof(len));
+  switch (addr->family) {
+    case AF_INET6:
+      return inet_ntop(AF_INET6, &addr->sin6.sin6_addr, buf, len) != NULL;
+    case AF_INET:
+    default:
+      return inet_ntop(AF_INET, &addr->sin.sin_addr, buf, len) != NULL;
+  }
+  return 0;
+}""",
+"""int addr_to_string(const Address* addr, char* buf, size_t len) {
+#if defined(__PS2__)
+  const char* ipv4;
+  if (!buf || len == 0 || addr->family != AF_INET) return 0;
+  memset(buf, 0, len);
+  ipv4 = inet_ntoa(addr->sin.sin_addr);
+  if (!ipv4) return 0;
+  snprintf(buf, len, "%s", ipv4);
+  return 1;
+#else
+  memset(buf, 0, len);
+  switch (addr->family) {
+    case AF_INET6:
+      return inet_ntop(AF_INET6, &addr->sin6.sin6_addr, buf, len) != NULL;
+    case AF_INET:
+    default:
+      return inet_ntop(AF_INET, &addr->sin.sin_addr, buf, len) != NULL;
+  }
+  return 0;
+#endif
+}""")
+
 print("PS2 libpeer integration hooks applied")
