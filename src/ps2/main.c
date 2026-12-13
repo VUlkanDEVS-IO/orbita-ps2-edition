@@ -18,6 +18,7 @@
 #include "xui_ps2.h"
 #include "game_art.h"
 #include "darkz_bridge.h"
+#include "orbita_input.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -26,6 +27,7 @@ extern unsigned int size_LIBSD_irx, size_PS2SND_irx;
 static int sound_ok=0;
 static unsigned char pad_buffer[256] __attribute__((aligned(64)));
 static struct padButtonStatus pad;
+static orbita_input_state_t orbita_input;
 static t_ip_info netinfo;
 static GSGLOBAL *gs;
 static GSFONTM *font;
@@ -191,6 +193,8 @@ int main(int argc,char **argv){
   if(pad_ok){
    state=padGetState(0,0);
    if(state==PAD_STATE_STABLE && padRead(0,0,&pad)){
+    /* PS2SDK DualShock 2 sample -> Orbita's native xCloud GamepadFrame. */
+    (void)orbita_input_update(&orbita_input,&pad,16.6666667);
     pressed=(unsigned short)(~pad.btns);
     combo=((pressed&PAD_R3)!=0)&&((pressed&PAD_START)!=0);
     combo_previous=((previous&PAD_R3)!=0)&&((previous&PAD_START)!=0);
