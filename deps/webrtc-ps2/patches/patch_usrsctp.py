@@ -47,6 +47,36 @@ edit('netinet/sctp_os_userspace.h', '''#if !defined(_WIN32) && !defined(__native
 #endif
 #endif''')
 
+edit('netinet/sctp_os_userspace.h', '''#include <netinet/in.h>
+#if !defined(__PS2__)
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#endif''', '''#include <netinet/in.h>
+#if defined(__PS2__)
+/* PS2SDK tcpip.h provides lwIP socket ABI, not BSD compatibility names. */
+#ifndef IFNAMSIZ
+#define IFNAMSIZ 16
+#endif
+#ifndef ORBITA_PS2_BSD_IP_HEADER
+#define ORBITA_PS2_BSD_IP_HEADER
+struct ip {
+	uint8_t ip_hl:4, ip_v:4;
+	uint8_t ip_tos;
+	uint16_t ip_len;
+	uint16_t ip_id;
+	uint16_t ip_off;
+	uint8_t ip_ttl;
+	uint8_t ip_p;
+	uint16_t ip_sum;
+	struct in_addr ip_src, ip_dst;
+};
+#endif
+#endif
+#if !defined(__PS2__)
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#endif''')
+
 edit('user_environment.c', '#elif defined(__linux__)\n', '''#elif defined(XCW_BAREMETAL)
 /* [XC360] bare-metal Xenon: CSPRNG from the WebRTC port layer (xcw_port.h). */
 void xcw_random(void *buf, size_t n);
