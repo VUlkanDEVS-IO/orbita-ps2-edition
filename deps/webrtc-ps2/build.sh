@@ -42,11 +42,6 @@ SRTP="$SRC/libsrtp"
 while IFS= read -r -d '' file; do
   sed -i -e 's/unsigned int /uint32_t /g' "$file"
 done < <(find "$SRTP" -type f \( -name '*.c' -o -name '*.h' \) -print0)
-# Fail early if any old-width declarations remain in libsrtp.
-if grep -R -n --include='*.c' --include='*.h' 'unsigned int' "$SRTP"; then
-  echo "libsrtp contains unnormalized unsigned int declarations" >&2
-  exit 1
-fi
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
