@@ -1,38 +1,51 @@
-# DARKZ — PS2 Standalone Dashboard
+# ORBITA PS2 Edition
 
-DARKZ is a native PlayStation 2 ELF launched from OPL. The target architecture is **standalone operation over the PS2 Ethernet port**: no Windows companion, no PC relay and no PC-side login process.
+Native PlayStation 2 port of the Orbita Xbox Cloud Gaming client, built with PS2SDK for the Emotion Engine (MIPS R5900) and launched from OPL.
 
-## Standalone target
+Upstream project: https://github.com/Ruanzinh/orbita  
+Original author: Sergio Lima / sergiolimasks  
+License: GPL-3.0. This repository is an independent port; it is not an Xbox 360 XEX converter.
 
-The PS2 owns the complete experience:
-- Ethernet initialization, DHCP, DNS and native HTTPS/TLS.
-- Microsoft device-code sign-in displayed directly on the television.
-- Account identity: gamertag, avatar and profile information.
-- Friends, presence, profiles and chat where supported by accessible services.
-- Online dashboard, library/catalogue metadata, artwork and notifications.
-- Local settings for network, display, audio, controls, theme and account.
+## Build output
 
-Account/profile/social/catalogue data and artwork should be fetched on demand from network services and cached within strict PS2 memory/storage limits. The UI must clearly distinguish live account data from local placeholders or cached artwork.
+GitHub Actions builds a native MIPS ELF and packages it for OPL:
 
-## Current implementation (honest status)
+- ELF output: `src/ps2/ORBITA.ELF`
+- OPL package: `ORBITA-PS2-OPL.zip`
+- OPL entry: `ORBITA-PS2-OPL/BOOT.ELF`
 
-- Native PS2 ELF initializes DEV9/SMAP, requests DHCP and resolves `login.live.com`.
-- The current `darkz_bridge.c` is still a Windows DARKZserver UDP/TCP client. **Standalone migration is not complete yet.**
-- Native HTTPS/TLS, Microsoft OAuth device flow on the PS2, Xbox identity/XSTS, live profile/friends/chat/catalogue providers and secure token persistence are not implemented.
-- The existing dashboard is a visual shell. Its profile/social shortcuts are not yet backed by live account data.
-- Xbox Cloud Gaming streaming is not implemented. OAuth sign-in alone does not provide an xCloud session; media transport, decoding and service compatibility require separate validation on real hardware.
+Build without a local SDK, Docker or WSL:
+[Build ORBITA PS2 with GitHub Actions](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-ps2.yml)
 
-## Migration rule
+## Porting strategy
 
-Do not remove the Windows bridge from release/build dependencies until native PS2 HTTPS, authentication and all required data paths replace it. The end state remains bridge-free; keeping the old bridge temporarily is a development fallback, not the product architecture.
+The Xbox 360 executable is PowerPC/libxenon code and cannot be converted directly into a PS2 executable. The port reuses portable C protocol and application logic where possible, while replacing Xbox-specific graphics, controller, networking, storage and threading layers with PS2SDK implementations.
 
-## Build and artifacts
+- Graphics: GSKit / PlayStation 2 Graphics Synthesizer.
+- Input: PS2SDK `libpad`, mapped to Orbita's xCloud GamepadFrame wire format.
+- Network foundation: DEV9, NETMAN, SMAP and PS2IP over the console's Ethernet adapter.
+- Packaging: native ELF for OPL, with no Windows companion in the runtime.
 
-- PS2 OPL ELF and ZIP: [Build DARKZ PS2](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-ps2.yml)
-- Legacy Windows bridge workflow (temporary development fallback): [Build DARKZserver](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-darkzserver.yml)
+## Current port status
 
-A successful CI run proves compilation and packaging only. It does not prove Microsoft login, live social data, chat, cloud streaming or physical-console networking.
+Implemented in this build:
+- Native PS2SDK application and GSKit dashboard.
+- Embedded game cover/hero assets for the dashboard prototype.
+- Ethernet driver loading, DHCP and DNS resolution from the PS2.
+- DualShock 2 to Orbita gamepad report serializer (38-byte little-endian xCloud input frame).
+- OPL package layout with `BOOT.ELF`.
+
+Still being ported:
+- Native TLS/HTTPS and certificate validation on PS2.
+- Microsoft device-code login and Xbox/XSTS authentication.
+- Live account catalog, artwork fetch/cache and game session signaling.
+- WebRTC/DTLS-SRTP transport and audio.
+- Video playback: the PS2 has no H.264 decoder comparable to the Xbox 360's software path. The codec and frame-rate strategy must be adapted to PS2 hardware; the Xbox 360 decoder binaries/libraries cannot be reused.
+
+The dashboard's embedded artwork is a UI/build fixture, not a live Xbox account catalog. A successful GitHub Actions build proves that the MIPS ELF compiles and packages; it does not prove Xbox sign-in or cloud gameplay on physical hardware.
 
 ## Credits
 
-DARKZ project: VUlkanDEVS-IO. The earlier Orbita project is an inspiration/reference only; original creator credit remains with Sergio Lima / sergiolimasks: https://github.com/Ruanzinh/orbita.
+- Orbita original client: Sergio Lima / sergiolimasks — https://github.com/Ruanzinh/orbita
+- PS2SDK: PS2DEV community — https://github.com/ps2dev/ps2sdk
+- GSKit: PS2DEV community — https://github.com/ps2dev/gsKit
