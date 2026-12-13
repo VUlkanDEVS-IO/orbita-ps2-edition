@@ -54,6 +54,7 @@ edit('netinet/sctp_os_userspace.h', '''#include <netinet/in.h>
 #endif''', '''#include <netinet/in.h>
 #if defined(__PS2__)
 /* PS2SDK tcpip.h provides lwIP socket ABI, not BSD compatibility names. */
+#include <stdint.h>
 #ifndef IFNAMSIZ
 #define IFNAMSIZ 16
 #endif
