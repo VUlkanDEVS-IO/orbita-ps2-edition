@@ -133,6 +133,55 @@ struct ip {
 #include <netinet/ip.h>
 #endif''')
 
+edit('user_atomic.h', '''#if defined(__APPLE__) || defined(_WIN32)''', '''#if defined(__PS2__)
+#include <kernel.h>
+#include <stdint.h>
+/* The EE toolchain has no libatomic helpers for __sync_* on R5900.
+ * usrsctp is driven by one WebRTC thread; mask EE interrupts for the
+ * short counter/refcount operations so other EE threads cannot preempt. */
+static inline void orbita_ps2_atomic_add_int(volatile uint32_t *p, uint32_t v) {
+\tint state = DIntr();
+\t*p += v;
+\tif (state) EIntr();
+}
+static inline void orbita_ps2_atomic_subtract_int(volatile uint32_t *p, uint32_t v) {
+\tint state = DIntr();
+\t*p -= v;
+\tif (state) EIntr();
+}
+static inline uint32_t orbita_ps2_atomic_fetchadd_int(volatile uint32_t *p, uint32_t v) {
+\tint state = DIntr();
+\tuint32_t old = *p;
+\t*p += v;
+\tif (state) EIntr();
+\treturn old;
+}
+static inline int orbita_ps2_atomic_cmpset_int(volatile uint32_t *p, uint32_t exp, uint32_t src) {
+\tint state = DIntr();
+\tint ok = (*p == exp);
+\tif (ok) *p = src;
+\tif (state) EIntr();
+\treturn ok;
+}
+#define atomic_add_int(p, v) orbita_ps2_atomic_add_int((volatile uint32_t *)(p), (uint32_t)(v))
+#define atomic_subtract_int(p, v) orbita_ps2_atomic_subtract_int((volatile uint32_t *)(p), (uint32_t)(v))
+#define atomic_fetchadd_int(p, v) ((int32_t)orbita_ps2_atomic_fetchadd_int((volatile uint32_t *)(p), (uint32_t)(v)))
+#define atomic_cmpset_int(p, e, s) orbita_ps2_atomic_cmpset_int((volatile uint32_t *)(p), (uint32_t)(e), (uint32_t)(s))
+#define SCTP_DECREMENT_AND_CHECK_REFCOUNT(addr) (atomic_fetchadd_int((addr), -1) == 1)
+#if defined(INVARIANTS)
+#define SCTP_SAVE_ATOMIC_DECREMENT(addr, val) do { \\
+\tint32_t oldval = atomic_fetchadd_int((addr), -(val)); \\
+\tif (oldval < (val)) panic("Counter goes negative"); \\
+} while (0)
+#else
+#define SCTP_SAVE_ATOMIC_DECREMENT(addr, val) do { \\
+\tint32_t oldval = atomic_fetchadd_int((addr), -(val)); \\
+\tif (oldval < (val)) *(addr) = 0; \\
+} while (0)
+#endif
+static inline void atomic_init(void) {}
+#elif defined(__APPLE__) || defined(_WIN32)''')
+
 edit('usrsctp.h', '''#include <sys/socket.h>
 #include <netinet/in.h>
 #endif
