@@ -14,8 +14,8 @@ static unsigned char g_stack[128*1024] __attribute__((aligned(16)));
 static orbita_login_status_t g_status;
 static xa_title_t *g_games;
 static int g_ngames;
-static void lock_state(void){CpuSuspendIntr(&g_intr_state);}
-static void unlock_state(void){CpuResumeIntr(g_intr_state);}
+static void lock_state(void){g_intr_state=DIntr();}
+static void unlock_state(void){if(g_intr_state)EIntr();}
 static void status_cb(const char *s){lock_state();snprintf(g_status.status,sizeof(g_status.status),"%s",s?s:"");unlock_state();}
 static void code_cb(const char *uri,const char *code){
  lock_state();
