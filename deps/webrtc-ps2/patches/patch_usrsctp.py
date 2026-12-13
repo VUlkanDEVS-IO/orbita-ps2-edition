@@ -64,6 +64,12 @@ struct sockaddr_in6;
 #ifndef IP_DF
 #define IP_DF 0x4000
 #endif
+#ifndef SOCK_SEQPACKET
+#define SOCK_SEQPACKET 5
+#endif
+#ifndef IPPORT_RESERVED
+#define IPPORT_RESERVED 1024
+#endif
 /* PS2SDK's lwIP socket headers omit POSIX ancillary-data declarations. */
 #ifndef ORBITA_PS2_CMSG_COMPAT
 #define ORBITA_PS2_CMSG_COMPAT
