@@ -20,6 +20,12 @@
 #include <netdb.h>
 #include <netinet/in.h>
 
+/* Estado volátil em RAM: cancelamento e ajuste de relógio. */
+static volatile int g_cancelled = 0;
+static int (*g_cancel_hook)(void) = NULL;
+static long long g_time_offset = 0;
+static long long g_time_floor = 0;
+
 /*
  * Build #290 diagnostic mode:
  * no writes, directory creation, deletion, or persistent logs on mass:.
