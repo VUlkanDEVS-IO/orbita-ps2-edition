@@ -79,7 +79,32 @@ internal sealed class MicrosoftDeviceFlow : IDisposable
         }
         throw new TimeoutException("O código Microsoft expirou.");
     }
-    public string? GetAccessTokenForInProcessUse() => _accessToken;
+
+    public async Task<bool> TryRefreshAsync(string clientId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(clientId)) return false;
+        var refresh = TokenVault.LoadRefreshToken();
+        if (string.IsNullOrWhiteSpace(refresh)) return false;
+        using var response = await _http.PostAsync(
+            "https://login.microsoftonline.com/consumers/oauth2/v2.0/token",
+            new FormUrlEncodedContent(new Dictionary<string,string> {
+                ["grant_type"] = "refresh_token",
+                ["client_id"] = clientId.Trim(),
+                ["refresh_token"] = refresh,
+                ["scope"] = "XboxLive.signin offline_access"
+            }), ct);
+        var token = await response.Content.ReadFromJsonAsync<TokenReply>(cancellationToken:ct);
+        if (!response.IsSuccessStatusCode || token?.AccessToken is not { Length: > 0 })
+        {
+            if (token?.Error == "invalid_grant") TokenVault.DeleteRefreshToken();
+            return false;
+        }
+        _accessToken = token.AccessToken;
+        if (!string.IsNullOrWhiteSpace(token.RefreshToken)) TokenVault.SaveRefreshToken(token.RefreshToken);
+        Status = "Sessão Microsoft renovada; vínculo Xbox ainda não validado";
+        return true;
+    }
+\n    public string? GetAccessTokenForInProcessUse() => _accessToken;
     public void Dispose() => _http.Dispose();
 }
 internal static class TokenVault
