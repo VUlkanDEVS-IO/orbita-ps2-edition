@@ -1,6 +1,6 @@
 /*
- * DARKZ PS2 dashboard renderer.
- * Visual direction: Xbox Series S home dashboard, adapted to GSKit/PS2.
+ * Orbita PS2 dashboard renderer.
+ * Visual direction: Orbita cloud dashboard layout, adapted to GSKit/PS2.
  * Orbita XUI hierarchy credited to Sergio Lima / sergiolimasks (GPL-3.0).
  */
 #include "xui_ps2.h"
@@ -35,7 +35,7 @@ void darkz_xui_init(GSGLOBAL *gs){
  for(i=0;i<DARKZ_ART_COUNT;i++){upload(gs,&cover_tex[i],darkz_cover_pixels[i],DARKZ_COVER_W,DARKZ_COVER_H);upload(gs,&hero_tex[i],darkz_hero_pixels[i],DARKZ_HERO_W,DARKZ_HERO_H);}
  textures_ready=1;
 }
-/* 640x448 Xbox Series-inspired home: hero, pinned shortcuts, recent games, profile and social strip. */
+/* 640x448 Orbita-inspired home: hero, pinned shortcuts, recent games, profile and social strip. */
 void darkz_xui_home(GSGLOBAL *gs,GSFONTM *font,int selected,int network_ready){
  static const int tx[4]={24,174,324,474};int i,sel;
  if(selected<0)selected=0;if(selected>=DARKZ_ART_COUNT)selected=DARKZ_ART_COUNT-1;sel=selected;
