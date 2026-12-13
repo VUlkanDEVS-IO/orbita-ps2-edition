@@ -57,8 +57,16 @@ static xcc_rows_t cloud_rows;
 static void format_ipv4(char *out,const void *address);
 
 static int prepare_iop(void){
- sceSifInitRpc(0); while(!SifIopReset("",0)){} while(!SifIopSync()){}
- sceSifInitRpc(0); SifLoadFileInit(); SifInitIopHeap(); sbv_patch_enable_lmb();
+ /*
+  * OPL launched this ELF from mass: USB storage. Do NOT reset the IOP here:
+  * that would tear down the IOP-side USB mass-storage stack that OPL used
+  * to load us. Keep the resident OPL IOP environment and initialize only
+  * the RPC/loadfile/heap interfaces needed by this application.
+  */
+ sceSifInitRpc(0);
+ SifLoadFileInit();
+ SifInitIopHeap();
+ sbv_patch_enable_lmb();
  iop_ready=1;
  return 0;
 }
