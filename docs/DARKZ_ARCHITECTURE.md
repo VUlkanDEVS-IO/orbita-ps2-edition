@@ -1,48 +1,62 @@
-# DARKZ architecture — PS2 client + Windows LAN bridge
+# DARKZ standalone architecture — direct PS2 Ethernet
 
-## Topology
-- **PS2:** native DARKZ ELF launched by OPL. It owns the dashboard, navigation, game selection, controller input and display.
-- **Windows PC:** separate DARKZserver application, connected to the same home router. It performs network bridging and future service/media work.
-- **Internet/Xbox services:** remote identity, catalog and (only if supported/eligible) cloud game execution.
+## Product requirement
 
-DARKZserver is not an emulator, game launcher or local game host. It must not execute Xbox or PS2 games on the PC. It only brokers requests and data between the console and remote services.
+The final product is a single native PS2 ELF launched by OPL. It connects to the internet through the PS2 Ethernet adapter and router. It must not require a Windows application, LAN bridge, PC proxy or PC-side login helper.
 
-## LAN protocol prototype
-- UDP discovery port **37919**. PS2 sends `DARKZ_DISCOVER_V1`; bridge responds `DARKZ_SERVER_V1|<IPv4>|37920`.
-- TCP port **37920**, `NoDelay`, asynchronous handling, UTF-8 JSON Lines with an 8 KiB message bound.
-- Initial commands: `HELLO`, `PING`, `GET_STATUS`.
-- Unknown commands return `NOT_IMPLEMENTED`; no fake authentication/catalog success.
-- This protocol is a prototype contract and must be versioned before adding catalog, profile, cache or media messages.
+## Target topology
 
-## Responsibilities
-### Windows DARKZserver
-1. Modern HTTPS/TLS and Microsoft device authorization.
-2. Account/profile and eligible catalog retrieval through supported interfaces.
-3. Compact/paginated responses, bounded cover cache and image resizing.
-4. Later research: low-latency media transport/conversion compatible with the PS2 IPU.
-5. No game execution, emulation, credential logging or token exposure to the UI.
+```
+PlayStation 2 (DARKZ.ELF)
+  ├─ DEV9 / SMAP / PS2IP
+  ├─ DHCP + DNS
+  ├─ Native HTTPS/TLS + certificate validation
+  ├─ Microsoft device-code OAuth shown on TV
+  ├─ Token/session storage on memory card or supported USB
+  ├─ Account/profile/avatar
+  ├─ Friends/presence/chat (only through supported service interfaces)
+  ├─ Paginated catalogue/library + on-demand artwork
+  └─ Native GSKit dashboard and DualShock 2 UI
+           │
+           └── Ethernet → router → internet/service endpoints
+```
 
-### PS2 DARKZ ELF
-1. Discover and pair with the bridge on the local network.
-2. Render login state, profile and paginated library data.
-3. Request only visible cover art; maintain a strict RAM/VRAM budget.
-4. Send controller input and receive compact bridge/media data in future milestones.
+No Windows companion participates in the final runtime.
 
-## Latency and reliability
-- Keep LAN sockets asynchronous and avoid blocking the WinForms UI.
-- Use TCP_NODELAY for small control messages; reserve UDP for discovery and later real-time traffic where loss/reordering can be handled.
-- Bound packet/message sizes, queue depths, image dimensions and cache memory.
-- Prefer incremental catalog pages and on-demand artwork over large JSON/image batches.
-- Measure round-trip latency and end-to-end input-to-display latency on actual hardware; do not claim a target FPS/latency before measurement.
+## Existing code versus target
 
-## Milestones
-- **DARKZ-001:** PS2 dashboard and reproducible OPL build.
-- **DARKZ-002:** Windows DARKZserver one-click LAN shell and protocol discovery.
-- **DARKZ-003:** PS2-to-bridge discovery, pairing and health checks.
-- **DARKZ-004:** Microsoft device authorization, profile and supported catalog/entitlement integration.
-- **DARKZ-005:** bounded cover cache and library UI.
-- **DARKZ-006:** IPU/media proof-of-concept and measured latency.
-- **DARKZ-007:** end-to-end cloud session only after service, media and real-console validation.
+### Already present in the repository
+- `main.c` loads DEV9, NETMAN and SMAP, initializes PS2IP, requests DHCP and resolves `login.live.com`.
+- GSKit dashboard, DualShock 2 input and basic local settings UI.
+- A legacy `darkz_bridge.c` that discovers a Windows server over UDP and exchanges JSON lines over TCP.
 
-## Release policy
-CI success means compilation and packaging succeeded. It does not mean Xbox login, catalog sync, cloud sessions, video decode or game playback work. Physical PS2 testing is mandatory for each hardware-dependent milestone.
+### Not implemented yet
+- A PS2SDK-compatible TLS implementation with certificate validation and working entropy source.
+- HTTPS client (timeouts, bounded response sizes, form encoding, redirects policy).
+- Microsoft OAuth device-code flow executed directly by the ELF.
+- Safe token persistence and account switching on PS2.
+- Xbox identity/XSTS and supported profile, avatar, friends, presence, chat and entitlement/catalogue integrations.
+- Network-driven artwork download, image decoding, memory budgeting and cache eviction.
+- Any working Xbox Cloud Gaming session or media decoder pipeline.
+
+The current bridge is a temporary development dependency. Do not describe the product as standalone until all required requests run directly from the PS2 and the bridge is removed from the runtime/build.
+
+## Implementation sequence
+
+1. **Network foundation:** validate Ethernet, DHCP, DNS, reconnect and bounded nonblocking socket behavior on a physical PS2.
+2. **TLS/HTTPS foundation:** integrate a PS2SDK-compatible TLS library; validate certificate chains, hostname, clock handling, entropy and memory use. Never disable certificate verification to make login appear to work.
+3. **Native Microsoft device flow:** request a device code, display the user code and verification URL on the TV, poll token status, handle expiry/slow-down/denial and keep secrets out of logs.
+4. **Account session:** persist refresh token with best-effort protection appropriate to PS2 storage; document that the console has no secure enclave. Add sign-out and account reset.
+5. **Live account panel:** retrieve and render verified gamertag, avatar and profile fields. No fabricated identity or placeholder presented as live.
+6. **Social:** add friends, presence, profile details and chat only after confirming supported, authorized service interfaces. Show clear offline/unavailable states.
+7. **Online library:** paginate metadata, fetch artwork on demand, resize/cache within EE RAM and GS VRAM limits, and handle rate limits/offline cache.
+8. **Remove bridge:** delete Windows discovery/client dependencies from the PS2 runtime and release package only after direct PS2 requests pass tests.
+9. **Cloud play research:** separately validate service access, transport, codecs, DRM and input latency. Do not promise xCloud playback based on login/catalogue success.
+
+## Engineering constraints and acceptance
+
+- The PS2 has very limited RAM and texture memory; all network payloads, JSON, image dimensions, caches and queues must be bounded.
+- Network work must not block the controller/render loop. Use explicit timeouts and incremental state machines.
+- Never log access/refresh tokens or device credentials.
+- CI compilation is not physical-console validation. Each network/authentication milestone requires a real PS2 + Ethernet test and sanitized diagnostics.
+- Microsoft OAuth completion is not equivalent to Xbox Live/XSTS authentication, service entitlement or cloud-game session creation.
