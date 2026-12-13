@@ -33,11 +33,19 @@ def edit(fname, old, new):
 
 edit('netinet/sctp_os_userspace.h', '''#if !defined(_WIN32) && !defined(__native_client__)
 #include <net/if.h>
-#include <netinet/in.h>''', '''#if !defined(_WIN32) && !defined(__native_client__)
+#include <netinet/in.h>
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#endif''', '''#if !defined(_WIN32) && !defined(__native_client__)
 #if !defined(__PS2__)
 #include <net/if.h>
 #endif
-#include <netinet/in.h>''')
+#include <netinet/in.h>
+#if !defined(__PS2__)
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#endif
+#endif''')
 
 edit('user_environment.c', '#elif defined(__linux__)\n', '''#elif defined(XCW_BAREMETAL)
 /* [XC360] bare-metal Xenon: CSPRNG from the WebRTC port layer (xcw_port.h). */
