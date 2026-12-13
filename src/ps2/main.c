@@ -234,6 +234,7 @@ int main(int argc,char **argv){
    if(state==PAD_STATE_STABLE && padRead(0,0,&pad)){
     /* PS2SDK DualShock 2 sample -> Orbita's native xCloud GamepadFrame. */
     (void)orbita_input_update(&orbita_input,&pad,16.6666667);
+    orbita_session_set_pad(&pad);
     pressed=(unsigned short)(~pad.btns);
     combo=((pressed&PAD_R3)!=0)&&((pressed&PAD_START)!=0);
     combo_previous=((previous&PAD_R3)!=0)&&((previous&PAD_START)!=0);

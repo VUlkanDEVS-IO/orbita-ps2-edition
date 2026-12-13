@@ -10,11 +10,11 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/time.h>
+#include <ps2ip.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <netdb.h>
 #include <arpa/inet.h>
-#include <ps2ip.h>
 #include <netman.h>
 #include <mbedtls/entropy.h>
 #include <mbedtls/ctr_drbg.h>
@@ -34,12 +34,12 @@ int xcw_udp_open(uint16_t port,uint16_t *bound_port){
  int s,flags;struct sockaddr_in a;s=socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
  if(s<0)return -1;
  memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_addr.s_addr=htonl(INADDR_ANY);a.sin_port=htons(port);
- if(bind(s,(struct sockaddr*)&a,sizeof(a))<0){close(s);return -1;}
- flags=fcntl(s,F_GETFL,0);if(flags<0||fcntl(s,F_SETFL,flags|O_NONBLOCK)<0){close(s);return -1;}
- if(bound_port){socklen_t n=sizeof(a);if(getsockname(s,(struct sockaddr*)&a,&n)<0){close(s);return -1;}*bound_port=ntohs(a.sin_port);}
+ if(bind(s,(struct sockaddr*)&a,sizeof(a))<0){lwip_close(s);return -1;}
+ flags=fcntl(s,F_GETFL,0);if(flags<0||fcntl(s,F_SETFL,flags|O_NONBLOCK)<0){lwip_close(s);return -1;}
+ if(bound_port){socklen_t n=sizeof(a);if(getsockname(s,(struct sockaddr*)&a,&n)<0){lwip_close(s);return -1;}*bound_port=ntohs(a.sin_port);}
  return s;
 }
-void xcw_udp_close(int h){if(h>=0)close(h);}
+void xcw_udp_close(int h){if(h>=0)lwip_close(h);}
 int xcw_udp_send(int h,uint32_t ip,uint16_t port,const void *buf,int len){
  struct sockaddr_in a;int r;if(h<0||!buf||len<=0)return -1;
  memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_addr.s_addr=htonl(ip);a.sin_port=htons(port);

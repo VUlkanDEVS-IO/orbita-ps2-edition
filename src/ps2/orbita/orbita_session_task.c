@@ -47,22 +47,26 @@ static void on_state(void *user,xcw_state_t st){
  }
 }
 static void new_peer(unsigned gen){
- xcw_cfg_t cfg;const char *offer;int i,n;
- if(g_pc){state_lock();g_pc=NULL;state_unlock();xcw_destroy(g_pc);}
+ xcw_cfg_t cfg;const char *offer;int i,n;xcw_t *old,*created;
+ state_lock();old=g_pc;g_pc=NULL;state_unlock();
+ if(old)xcw_destroy(old);
  g_pc_gen=gen;g_ice_reported=g_media_reported=g_video_reported=0;
  xcw_default_cfg(&cfg);
  cfg.video_kbps=700;cfg.video_w=640;cfg.video_h=360;cfg.video_fps=20;
  cfg.resolution_alias="360";cfg.stun_url="stun:stun.l.google.com:19302";
  cfg.dead_media_ms=12000;cfg.drop_nonref=1;cfg.max_drain=24;cfg.consent_interval_ms=5000;
  cfg.on_video_au=on_video;cfg.on_audio=on_audio;cfg.on_state=on_state;cfg.on_log=status_log;
- g_pc=xcw_create(&cfg);
- if(!g_pc){xsm_rtc_report(&g_machine,gen,XSM_RTC_DEAD);return;}
- state_lock(); /* publish pointer only after construction */
- state_unlock();
- offer=xcw_create_offer(g_pc);
- if(!offer){xsm_rtc_report(&g_machine,gen,XSM_RTC_DEAD);return;}
- n=xcw_local_candidate_count(g_pc);
- for(i=0;i<n;i++){const char *cand=xcw_local_candidate(g_pc,i);if(cand)xsm_rtc_add_local(&g_machine,gen,cand);}
+ created=xcw_create(&cfg);
+ if(!created){xsm_rtc_report(&g_machine,gen,XSM_RTC_DEAD);return;}
+ state_lock();g_pc=created;state_unlock();
+ offer=xcw_create_offer(created);
+ if(!offer){
+  state_lock();if(g_pc==created)g_pc=NULL;state_unlock();
+  xcw_destroy(created);
+  xsm_rtc_report(&g_machine,gen,XSM_RTC_DEAD);return;
+ }
+ n=xcw_local_candidate_count(created);
+ for(i=0;i<n;i++){const char *cand=xcw_local_candidate(created,i);if(cand)xsm_rtc_add_local(&g_machine,gen,cand);}
  xsm_rtc_set_offer(&g_machine,gen,offer);
 }
 static void webrtc_thread(void *arg){
