@@ -23,7 +23,7 @@
 
 #define ORBITA_STORE_DIR "mass:/XC360"
 #define ORBITA_STORE_PATH_MAX 256
-static volatile int g_cancelled;
+static volatile int g_cancelled;\nstatic int (*g_cancel_hook)(void);
 static long long g_time_offset;
 static long long g_time_floor = 1792800000LL;
 static FILE *g_netlog;
@@ -45,7 +45,7 @@ uint64_t xcn_now_us(void) {
     return (uint64_t)tv.tv_sec*1000000u+(uint64_t)tv.tv_usec;
 }
 void xcn_sleep_ms(int ms) { if(ms>0) usleep((useconds_t)ms*1000u); }
-int xcn_cancelled(void) { return g_cancelled; }
+int xcn_cancelled(void) { return g_cancelled || (g_cancel_hook && g_cancel_hook()); }
 void orbita_ps2_cancel(int value) { g_cancelled=value?1:0; }
 
 int xcn_resolve(const char *host,uint32_t *ip,int timeout_ms) {
@@ -92,7 +92,7 @@ int xcn_connect_poll(int h){(void)h;return XCN_EIO;}
 int xcn_try_send(int h,const uint8_t*b,size_t n){(void)h;(void)b;(void)n;return XCN_EIO;}
 int xcn_try_recv(int h,uint8_t*b,size_t n){(void)h;(void)b;(void)n;return XCN_EIO;}
 void xcn_close_nb(int h){xcn_close(h);}
-void xcn_set_cancel_hook(int (*fn)(void)){(void)fn;}
+void xcn_set_cancel_hook(int (*fn)(void)){g_cancel_hook=fn;}
 
 void xc_log(const char *fmt,...) {
     va_list ap; va_start(ap,fmt); vprintf(fmt,ap); va_end(ap); printf("\n");
