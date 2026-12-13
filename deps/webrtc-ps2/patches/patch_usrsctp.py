@@ -87,6 +87,30 @@ edit('netinet/sctp_os_userspace.h', '''#if defined(INET) || defined(INET6)
 #include <ifaddrs.h>
 #endif''')
 
+edit('netinet/sctp_bsd_addr.c', '''#elif defined(__Userspace__)
+static void
+sctp_init_ifns_for_vrf(int vrfid)''', '''#elif defined(__Userspace__) && !defined(__PS2__)
+static void
+sctp_init_ifns_for_vrf(int vrfid)''')
+
+edit('netinet/sctp_bsd_addr.c', '''\tfreeifaddrs(ifas);
+#endif
+}
+#endif
+#if defined(__APPLE__) && !defined(__Userspace__)''', '''\tfreeifaddrs(ifas);
+#endif
+}
+#elif defined(__PS2__)
+/* PS2 has no POSIX getifaddrs(). Interfaces are configured by the PS2
+ * network adapter; SCTP addresses are supplied by the AF_CONN transport. */
+static void
+sctp_init_ifns_for_vrf(int vrfid)
+{
+\t(void)vrfid;
+}
+#endif
+#if defined(__APPLE__) && !defined(__Userspace__)''')
+
 edit('netinet/sctp_uio.h', '''union sctp_sockstore {
 	struct sockaddr_in sin;
 	struct sockaddr_in6 sin6;
