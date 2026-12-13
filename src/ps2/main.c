@@ -242,8 +242,7 @@ static void render(void){
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
  net_error=-8; (void)prepare_iop(); graphics_init();
- { xcc_config_t cfg; xcc_config_defaults(&cfg); cfg.market="BR"; cfg.language="pt-BR"; cfg.max_covers=4; cfg.max_heroes=1; cfg.mru_max=8; catalog_initialized=(xcc_init(&cfg)==0); }
- sound_init();
+ /* Build #290: graphics + DualShock 2 only. No catalog, audio, storage, or network startup. */
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
  for(;;){
@@ -254,8 +253,7 @@ int main(int argc,char **argv){
     (void)orbita_input_update(&orbita_input,&pad,16.6666667);
     orbita_session_set_pad(&pad);
     pressed=(unsigned short)(~pad.btns);
-    combo=((pressed&PAD_R3)!=0)&&((pressed&PAD_START)!=0);
-    combo_previous=((previous&PAD_R3)!=0)&&((previous&PAD_START)!=0);
+    combo=0; combo_previous=0; /* Disable quick menu in diagnostic build. */
     if(combo && !combo_previous){
      if(page==5)page=quick_return_page;
      else{quick_return_page=page;page=5;}
@@ -270,7 +268,7 @@ int main(int argc,char **argv){
     }else if(page==0){
      if((pressed&PAD_LEFT)&&!(previous&PAD_LEFT))selected=(selected+3)%4;
      if((pressed&PAD_RIGHT)&&!(previous&PAD_RIGHT))selected=(selected+1)%4;
-     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){orbita_login_snapshot(&login_status);if(!login_status.done){(void)ensure_network();orbita_login_start();}page=4;}
+     if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){page=3;}
     }else if(page==4 && login_status.done && login_status.result==0){
       int n=cloud_rows.row[XCC_ROW_ALL].n;
       if((pressed&PAD_UP)&&!(previous&PAD_UP)&&n>0)cloud_selected=(cloud_selected+n-1)%n;
@@ -287,14 +285,6 @@ int main(int argc,char **argv){
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
-  }
-  if(catalog_initialized){
-   orbita_login_snapshot(&login_status);
-   if(login_status.done && login_status.result==0){
-    if(!catalog_worker_started){if(xcc_bg_start()==0)catalog_worker_started=1;}
-    xcc_poll();
-    (void)xcc_rows_copy(&cloud_rows);
-   }
   }
   usleep(16000);
  }
