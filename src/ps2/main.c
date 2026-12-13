@@ -20,6 +20,7 @@
 #include "orbita_input.h"
 #include "orbita/orbita_login_task.h"
 #include "orbita/catalog/xc_catalog.h"
+#include "orbita/orbita_session_task.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
@@ -37,6 +38,7 @@ static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
 static int catalog_initialized=0, catalog_worker_started=0, cloud_selected=0;
 static orbita_login_status_t login_status;
+static orbita_session_status_t session_status;
 static xcc_rows_t cloud_rows;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
@@ -197,9 +199,26 @@ static void login_page(void){
  label(28,442,.34f,MUTED,"O: VOLTAR");
 }
 
+
+static void session_page(void){
+ orbita_session_snapshot(&session_status);
+ header("SESSAO XBOX CLOUD");
+ box(24,108,592,300,PANEL);
+ label(42,132,.44f,CYAN,"JOGO SELECIONADO");
+ label(42,170,.56f,WHITE,session_status.game[0]?session_status.game:"xCloud");
+ label(42,220,.40f,AMBER,session_status.state);
+ label(42,258,.32f,MUTED,session_status.message);
+ if(session_status.error[0])label(42,310,.30f,RED,session_status.error);
+ if(session_status.done && session_status.result==0)
+  label(42,360,.30f,GREEN,"SESSAO ENCERRADA");
+ else if(!strcmp(session_status.state,"WEBRTC"))
+  label(42,360,.30f,AMBER,"SINALIZACAO PRONTA; VIDEO/WEBRTC AINDA EM PORTE");
+ label(28,442,.34f,MUTED,"O: CANCELAR / VOLTAR");
+}
+
 static void render(void){
  gsKit_clear(gs,BLACK);
- if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==4)login_page(); else if(page==5)quick_page(); else about_page();
+ if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==4)login_page(); else if(page==5)quick_page(); else if(page==7)session_page(); else about_page();
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
@@ -237,10 +256,15 @@ int main(int argc,char **argv){
       int n=cloud_rows.row[XCC_ROW_ALL].n;
       if((pressed&PAD_UP)&&!(previous&PAD_UP)&&n>0)cloud_selected=(cloud_selected+n-1)%n;
       if((pressed&PAD_DOWN)&&!(previous&PAD_DOWN)&&n>0)cloud_selected=(cloud_selected+1)%n;
-      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){page=1;}
+      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)){
+       int ng=0;const xa_title_t *games=orbita_login_games(&ng);
+       if(games && cloud_selected<ng && orbita_session_start(games[cloud_selected].id,games[cloud_selected].name)==0)page=7;
+      }
      }else if(page==4){
      if((pressed&PAD_CROSS)&&!(previous&PAD_CROSS)&&!login_status.running)orbita_login_start();
      if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
+    }else if(page==7){
+     if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE)){orbita_session_cancel();page=4;}
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
