@@ -36,11 +36,17 @@ while read -r src obj; do "$CC" "${MBEDFLAGS[@]}" -c "$src" -o "$obj"; done < "$
 "$AR" rcs "$ROOT/lib/libmbedtls-xcwebrtc.a" "$ROOT"/obj/mbedtls/*.o
 # libsrtp native AES-ICM/HMAC-SHA1 backend (no OpenSSL or extra crypto provider).
 SRTP="$SRC/libsrtp"
-# PS2SDK newlib uses uint32_t as unsigned long; keep libsrtp declarations consistent.
-sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/srtp/srtp.c"
-# Keep public prototypes ABI-identical to PS2SDK uint32_t definitions.
-sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/include/srtp.h"
-sed -i -e "s/unsigned int /uint32_t /g" "$SRTP/include/srtp_priv.h"
+# PS2SDK newlib defines uint32_t as unsigned long on the EE toolchain.
+# Keep every libsrtp translation unit and internal/public prototype ABI-consistent;
+# patching only srtp.c and srtp.h leaves cipher callbacks and test locals mismatched.
+while IFS= read -r -d '' file; do
+  sed -i -e 's/unsigned int /uint32_t /g' "$file"
+done < <(find "$SRTP" -type f \( -name '*.c' -o -name '*.h' \) -print0)
+# Fail early if any old-width declarations remain in libsrtp.
+if grep -R -n --include='*.c' --include='*.h' 'unsigned int' "$SRTP"; then
+  echo "libsrtp contains unnormalized unsigned int declarations" >&2
+  exit 1
+fi
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
