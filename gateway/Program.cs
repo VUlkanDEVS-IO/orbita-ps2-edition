@@ -10,8 +10,7 @@ namespace DARKZserver;
 
 internal static class Program
 {
-    [STAThread]
-    private static void Main()
+    [STAThread] private static void Main()
     {
         ApplicationConfiguration.Initialize();
         Application.Run(new ServerForm());
@@ -20,261 +19,200 @@ internal static class Program
 
 internal sealed class ServerForm : Form
 {
-    private const int DiscoveryPort = 37919;
-    private const int TcpPort = 37920;
-    private const int MaxLineBytes = 8192;
-
-    private readonly Button _toggle = new();
-    private readonly Button _login = new();
-    private readonly TextBox _clientId = new();
-    private readonly Label _state = new();
-    private readonly Label _ip = new();
-    private readonly Label _authStatus = new();
-    private readonly Label _deviceCode = new();
-    private readonly TextBox _log = new();
+    private const int DiscoveryPort = 37919, TcpPort = 37920, MaxLineBytes = 8192;
+    private static readonly Color Bg = Color.FromArgb(10, 13, 19), Side = Color.FromArgb(14, 18, 26);
+    private static readonly Color CardColor = Color.FromArgb(21, 27, 37), CardAlt = Color.FromArgb(27, 35, 47);
+    private static readonly Color Green = Color.FromArgb(16, 124, 64), Bright = Color.FromArgb(69, 205, 125);
+    private static readonly Color Muted = Color.FromArgb(151, 164, 182);
     private readonly MicrosoftDeviceFlow _identity = new();
     private readonly CatalogCache _catalog = new();
+    private readonly Dictionary<string, Button> _nav = new();
+    private readonly Dictionary<string, Panel> _pages = new();
+    private readonly Panel _host = new();
+    private readonly Label _title = new(), _subtitle = new(), _accountState = new(), _deviceCode = new();
+    private readonly Label _serverState = new(), _serverAddress = new(), _volumeValue = new(), _brightnessValue = new();
+    private readonly Button _serverButton = new(), _loginButton = new();
+    private readonly TextBox _clientId = new(), _log = new();
     private readonly TrackBar _volume = new() { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10 };
     private readonly TrackBar _brightness = new() { Minimum = 20, Maximum = 100, Value = 100, TickFrequency = 10 };
-    private readonly Label _volumeValue = new();
-    private readonly Label _brightnessValue = new();
-    private readonly Button _catalogButton = new();
-    private readonly Button _sourceButton = new();
-    private CancellationTokenSource? _stop;
-    private CancellationTokenSource? _authStop;
+    private CancellationTokenSource? _stop, _authStop;
     private TcpListener? _tcp;
     private UdpClient? _udp;
     private int _clients;
-    private volatile int _volumeSetting = 80;
-    private volatile int _brightnessSetting = 100;
+    private volatile int _volumeSetting = 80, _brightnessSetting = 100;
 
     public ServerForm()
     {
-        Text = "DARKZserver";
-        MinimumSize = new Size(980, 700);
-        Size = new Size(1120, 760);
-        StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(14, 18, 27);
-        ForeColor = Color.White;
-        Font = new Font("Segoe UI", 10F);
-
-        var brand = new Label { Text = "DARKZserver", Font = new Font("Segoe UI Semibold", 25F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(90, 220, 150), AutoSize = true, Location = new Point(28, 18) };
-        var xboxMark = new Label { Text = "X", Font = new Font("Segoe UI Black", 24F, FontStyle.Bold),
-            ForeColor = Color.White, BackColor = Color.FromArgb(16, 124, 16), TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(46, 46), Location = new Point(290, 16) };
-        var subtitle = new Label { Text = "XBOX CLOUD COMPANION  •  PS2 / OPL / DARKZ ELF", ForeColor = Color.FromArgb(155, 170, 190),
-            AutoSize = true, Location = new Point(32, 64) };
-        _sourceButton.SetBounds(760, 58, 300, 32); _sourceButton.Text = "PS2 OPEN SOURCE / CÓDIGO";
-        StyleButton(_sourceButton, Color.FromArgb(42, 58, 78));
-        _sourceButton.Click += (sender, args) => Process.Start(new ProcessStartInfo("https://github.com/VUlkanDEVS-IO/orbita-ps2-edition") { UseShellExecute = true });
-
-        _state.SetBounds(32, 100, 680, 28);
-        _state.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold);
-        _state.Text = "●  SERVIDOR DESLIGADO"; _state.ForeColor = Color.Silver;
-        _ip.SetBounds(32, 132, 700, 28); _ip.Text = "Endereço LAN: —"; _ip.ForeColor = Color.Gainsboro;
-
-        _toggle.SetBounds(32, 168, 300, 52); _toggle.Text = "LIGAR SERVIDOR LAN";
-        StyleButton(_toggle, Color.FromArgb(16, 124, 64));
-        _toggle.Click += ToggleClicked;
-
-        var authTitle = new Label { Text = "CONTA MICROSOFT", ForeColor = Color.FromArgb(90, 220, 150),
-            AutoSize = true, Location = new Point(32, 240) };
-        var clientLabel = new Label { Text = "Client ID do aplicativo Microsoft:", ForeColor = Color.Gainsboro,
-            AutoSize = true, Location = new Point(32, 270) };
-        _clientId.SetBounds(32, 296, 450, 30); _clientId.Text = LoadClientId(); _clientId.BackColor = Color.FromArgb(8, 12, 19);
-        _clientId.ForeColor = Color.White; _clientId.BorderStyle = BorderStyle.FixedSingle;
-        _login.SetBounds(494, 294, 220, 34); _login.Text = "ENTRAR COM MICROSOFT";
-        StyleButton(_login, Color.FromArgb(35, 74, 128)); _login.Click += LoginClicked;
-        _authStatus.SetBounds(32, 334, 690, 24); _authStatus.Text = "Não conectado";
-        _authStatus.ForeColor = Color.Silver;
-        _deviceCode.SetBounds(32, 360, 690, 48); _deviceCode.Text = "O código de autorização aparecerá aqui.";
-        _deviceCode.ForeColor = Color.FromArgb(255, 205, 110);
-
-        var info = new Label { Text = "O PC é somente a ponte: não emula nem executa jogos. O DARKZ ELF continua no PS2.",
-            ForeColor = Color.FromArgb(170, 184, 202), AutoSize = false,
-            Location = new Point(32, 414), Size = new Size(700, 32) };
-        var cacheInfo = new Label { Text = "Cache de capas: 128 px • JPEG • até 48 KB por capa • limite de 24 MB",
-            ForeColor = Color.FromArgb(140, 160, 180), AutoSize = true, Location = new Point(32, 448) };
-        var settingsTitle = new Label { Text = "CONTROLES REMOTOS DO PS2", ForeColor = Color.FromArgb(90, 220, 150),
-            AutoSize = true, Location = new Point(760, 104) };
-        var volumeTitle = new Label { Text = "VOLUME DO CONSOLE", ForeColor = Color.Gainsboro,
-            AutoSize = true, Location = new Point(760, 142) };
-        _volume.SetBounds(756, 168, 290, 42); _volume.BackColor = BackColor;
-        _volumeValue.SetBounds(1050, 174, 55, 24); _volumeValue.ForeColor = Color.White;
-        var brightnessTitle = new Label { Text = "BRILHO DA INTERFACE DARKZ", ForeColor = Color.Gainsboro,
-            AutoSize = true, Location = new Point(760, 228) };
-        _brightness.SetBounds(756, 254, 290, 42); _brightness.BackColor = BackColor;
-        _brightnessValue.SetBounds(1050, 260, 55, 24); _brightnessValue.ForeColor = Color.White;
-        _volume.ValueChanged += (sender, args) => UpdateSettingLabels();
-        _brightness.ValueChanged += (sender, args) => UpdateSettingLabels();
-        var settingsNote = new Label { Text = "Os ajustes são enviados ao ELF pela rede; brilho afeta a imagem DARKZ, não a TV.",
-            ForeColor = Color.FromArgb(140, 160, 180), AutoSize = false, Size = new Size(340, 42),
-            Location = new Point(760, 300) };
-        var catalogTitle = new Label { Text = "JOGOS E CATÁLOGO", ForeColor = Color.FromArgb(90, 220, 150),
-            AutoSize = true, Location = new Point(760, 362) };
-        _catalogButton.SetBounds(760, 394, 300, 42); _catalogButton.Text = "ABRIR CATÁLOGO XBOX";
-        StyleButton(_catalogButton, Color.FromArgb(16, 124, 64));
-        _catalogButton.Click += (sender, args) => Process.Start(new ProcessStartInfo("https://www.xbox.com/pt-BR/play") { UseShellExecute = true });
-        var catalogNote = new Label { Text = "Catálogo oficial abre no navegador. A lista nativa no PS2 aguarda uma fonte Xbox autorizada/estável.",
-            ForeColor = Color.FromArgb(140, 160, 180), AutoSize = false, Size = new Size(340, 58),
-            Location = new Point(760, 444) };
-        var logTitle = new Label { Text = "ATIVIDADE / CONEXÕES", ForeColor = Color.FromArgb(90, 220, 150),
-            AutoSize = true, Location = new Point(32, 482) };
-        _log.SetBounds(32, 508, 1020, 170); _log.Multiline = true; _log.ReadOnly = true;
-        _log.ScrollBars = ScrollBars.Vertical; _log.BackColor = Color.FromArgb(8, 12, 19);
-        _log.ForeColor = Color.FromArgb(205, 218, 232); _log.BorderStyle = BorderStyle.FixedSingle;
-
-        Controls.AddRange([brand, xboxMark, subtitle, _state, _ip, _toggle, authTitle, clientLabel, _clientId,
-            _login, _authStatus, _deviceCode, info, cacheInfo, _sourceButton, settingsTitle, volumeTitle, _volume, _volumeValue,
-            brightnessTitle, _brightness, _brightnessValue, settingsNote, catalogTitle, _catalogButton, catalogNote,
-            logTitle, _log]);
-        UpdateSettingLabels();
+        Text = "DARKZ"; MinimumSize = new Size(1040, 720); Size = new Size(1280, 820);
+        StartPosition = FormStartPosition.CenterScreen; BackColor = Bg; ForeColor = Color.White;
+        Font = new Font("Segoe UI", 9.5F);
+        BuildShell(); BuildPages(); Navigate("Início"); RefreshAddress();
         FormClosing += async (_, _) => { _authStop?.Cancel(); await StopServerAsync(); _identity.Dispose(); };
-        RefreshAddress();
     }
 
-    private static void StyleButton(Button button, Color color)
+    private void BuildShell()
     {
-        button.FlatStyle = FlatStyle.Flat; button.FlatAppearance.BorderSize = 0;
-        button.BackColor = color; button.ForeColor = Color.White;
-        button.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold);
-        button.Cursor = Cursors.Hand;
+        var root = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 224, BackColor = Side };
+        var brand = new Label { Text = "DARKZ", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 25F, FontStyle.Bold), Location = new Point(22, 22) };
+        var sub = new Label { Text = "XBOX EXPERIENCE  /  PS2", AutoSize = true, ForeColor = Muted, Font = new Font("Segoe UI", 7.5F, FontStyle.Bold), Location = new Point(24, 64) };
+        sidebar.Controls.AddRange([brand, sub]);
+        var nav = new FlowLayoutPanel { Location = new Point(12, 112), Size = new Size(200, 360), FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Side };
+        foreach (var name in new[] { "Início", "Jogos", "Social", "Música", "Configurações" })
+        {
+            var b = new Button { Text = name, Tag = name, Size = new Size(192, 48), TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0), Margin = new Padding(0, 3, 0, 5), FlatStyle = FlatStyle.Flat, BackColor = Side, ForeColor = Muted, Font = new Font("Segoe UI Semibold", 10F), Cursor = Cursors.Hand };
+            b.FlatAppearance.BorderSize = 0; b.Click += (_, _) => Navigate((string)b.Tag!); _nav[name] = b; nav.Controls.Add(b);
+        }
+        sidebar.Controls.Add(nav);
+        var foot = new Label { Text = "●  PONTE LOCAL\n   PC  ↔  PS2 / OPL\n\nDARKZ  •  BUILD 56A", AutoSize = false, Size = new Size(190, 100), Location = new Point(20, 650), ForeColor = Bright, Font = new Font("Segoe UI Semibold", 8F) };
+        sidebar.Controls.Add(foot);
+        var main = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Padding = new Padding(30, 22, 30, 24) };
+        var top = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = Bg };
+        _title.Text = "Início"; _title.AutoSize = true; _title.Font = new Font("Segoe UI Semibold", 21F, FontStyle.Bold); _title.Location = new Point(0, 0);
+        _subtitle.Text = "Seu espaço de jogos, mídia e conexão com o PS2."; _subtitle.AutoSize = true; _subtitle.ForeColor = Muted; _subtitle.Location = new Point(2, 42);
+        var accountChip = new Label { Text = "◉  CONTA MICROSOFT", Size = new Size(190, 36), TextAlign = ContentAlignment.MiddleCenter, BackColor = CardColor, ForeColor = Color.Gainsboro, Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(800, 8) };
+        top.Controls.AddRange([_title, _subtitle, accountChip]);
+        _host.Dock = DockStyle.Fill; main.Controls.Add(_host); main.Controls.Add(top);
+        root.Controls.Add(main); root.Controls.Add(sidebar); Controls.Add(root);
+    }
+
+    private void BuildPages()
+    {
+        var home = Page();
+        var hero = Card(0, 0, 900, 190, CardAlt);
+        hero.Controls.Add(Label("DARKZ  /  CONNECTED GAMING", 24, 20, Bright, 8F, true));
+        hero.Controls.Add(new Label { Text = "Seu console.\nSua biblioteca.\nSeu espaço.", AutoSize = true, Location = new Point(24, 48), ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 22F, FontStyle.Bold) });
+        hero.Controls.Add(Label("Uma experiência unificada entre Windows e PlayStation 2.", 28, 151, Muted));
+        hero.Controls.Add(new Label { Text = "X", Size = new Size(116, 116), Location = new Point(738, 35), BackColor = Green, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI Black", 62F, FontStyle.Bold) });
+        home.Controls.Add(hero);
+        var account = Card(0, 210, 440, 218, CardColor);
+        account.Controls.Add(Heading("CONTA MICROSOFT", 22, 18));
+        account.Controls.Add(Label("Entre pelo navegador usando o código exibido aqui.", 22, 52, Muted));
+        _accountState.Text = "Não conectado"; _accountState.AutoSize = true; _accountState.Location = new Point(22, 94); _accountState.ForeColor = Color.White;
+        _deviceCode.Text = "O código de acesso aparecerá após iniciar o login."; _deviceCode.AutoSize = false; _deviceCode.Size = new Size(390, 48); _deviceCode.Location = new Point(22, 119); _deviceCode.ForeColor = Bright;
+        _loginButton.Text = "ENTRAR COM MICROSOFT"; _loginButton.SetBounds(22, 174, 218, 34); Style(_loginButton, Green); _loginButton.Click += LoginClicked;
+        account.Controls.AddRange([_accountState, _deviceCode, _loginButton]); home.Controls.Add(account);
+        var bridge = Card(458, 210, 442, 218, CardColor);
+        bridge.Controls.Add(Heading("PONTE DARKZ / PS2", 22, 18));
+        _serverState.Text = "●  SERVIDOR DESLIGADO"; _serverState.AutoSize = true; _serverState.Location = new Point(22, 62); _serverState.ForeColor = Muted; _serverState.Font = new Font("Segoe UI Semibold", 11F);
+        _serverAddress.Text = "Endereço LAN: —"; _serverAddress.AutoSize = false; _serverAddress.Size = new Size(390, 42); _serverAddress.Location = new Point(22, 92); _serverAddress.ForeColor = Muted;
+        _serverButton.Text = "LIGAR SERVIDOR LAN"; _serverButton.SetBounds(22, 154, 220, 40); Style(_serverButton, Green); _serverButton.Click += ToggleClicked;
+        bridge.Controls.AddRange([_serverState, _serverAddress, _serverButton]); home.Controls.Add(bridge);
+        home.Controls.Add(Info("O Windows é a ponte de rede. O DARKZserver não emula nem executa jogos.", 0, 446, 900, 58));
+        _pages["Início"] = home;
+
+        var games = Page(); var gameCard = Card(0, 0, 900, 250, CardColor);
+        gameCard.Controls.Add(Heading("BIBLIOTECA E CATÁLOGO", 24, 24));
+        gameCard.Controls.Add(new Label { Text = "Acesse o Xbox Cloud Gaming pelo navegador. A biblioteca nativa será preenchida quando houver uma fonte de catálogo suportada e validada.", AutoSize = false, Size = new Size(820, 60), Location = new Point(24, 66), ForeColor = Muted });
+        var cloud = new Button { Text = "ABRIR XBOX CLOUD GAMING  ↗", Location = new Point(24, 146), Size = new Size(270, 44) }; Style(cloud, Green); cloud.Click += (_, _) => OpenUrl("https://www.xbox.com/pt-BR/play");
+        gameCard.Controls.Add(cloud); gameCard.Controls.Add(Label("CATÁLOGO NATIVO: AGUARDANDO PROVEDOR", 24, 210, Color.FromArgb(226, 185, 106), 8F, true));
+        games.Controls.Add(gameCard); games.Controls.Add(Info("Não exibimos jogos fictícios nem presumimos que todos os títulos da conta sejam compatíveis com nuvem.", 0, 270, 900, 58));
+        _pages["Jogos"] = games;
+        var social = Page(); social.Controls.Add(MessageCard("SOCIAL / AMIGOS", "A interface fica preparada nesta etapa. Lista de amigos, presença e chat online entram na etapa 56C, com serviço real e pareamento seguro.", "ETAPA 56C  •  NÃO CONECTADO")); _pages["Social"] = social;
+        var music = Page(); music.Controls.Add(MessageCard("MÚSICA / MP3 PLAYER", "O player será conectado ao mecanismo de reprodução na etapa 56D. Ainda não há reprodução MP3 nem mixer independente de áudio nesta build.", "ETAPA 56D  •  PLAYER NÃO IMPLEMENTADO")); _pages["Música"] = music;
+
+        var settings = Page();
+        var auth = Card(0, 0, 900, 220, CardColor); auth.Controls.Add(Heading("AUTENTICAÇÃO MICROSOFT", 22, 18));
+        auth.Controls.Add(Label("Client ID do aplicativo (cliente público Entra). O código será aberto no navegador.", 22, 54, Muted));
+        _clientId.SetBounds(22, 100, 510, 34); _clientId.Text = LoadClientId(); _clientId.BackColor = Bg; _clientId.ForeColor = Color.White; _clientId.BorderStyle = BorderStyle.FixedSingle;
+        _loginButton.Text = "ENTRAR / RENOVAR"; _loginButton.SetBounds(550, 99, 190, 36); Style(_loginButton, Green);
+        var copy = new Button { Text = "COPIAR CÓDIGO", Location = new Point(22, 154), Size = new Size(160, 34) }; Style(copy, CardAlt);
+        copy.Click += (_, _) => { if (_deviceCode.Text.Contains(':')) Clipboard.SetText(_deviceCode.Text); };
+        auth.Controls.AddRange([_clientId, _loginButton, copy]); settings.Controls.Add(auth);
+        var controls = Card(0, 240, 900, 220, CardColor); controls.Controls.Add(Heading("CONTROLES REMOTOS DO PS2", 22, 18));
+        controls.Controls.Add(Label("Volume principal", 22, 64, Muted)); _volume.SetBounds(22, 88, 330, 42); _volume.BackColor = CardColor; _volumeValue.SetBounds(360, 97, 60, 24); _volumeValue.ForeColor = Color.White;
+        controls.Controls.Add(Label("Brilho da interface DARKZ", 460, 64, Muted)); _brightness.SetBounds(460, 88, 330, 42); _brightness.BackColor = CardColor; _brightnessValue.SetBounds(800, 97, 60, 24); _brightnessValue.ForeColor = Color.White;
+        _volume.ValueChanged += (_, _) => UpdateSettingLabels(); _brightness.ValueChanged += (_, _) => UpdateSettingLabels();
+        controls.Controls.AddRange([_volume, _volumeValue, _brightness, _brightnessValue, Label("O brilho atua somente na interface DARKZ; não altera o sinal de vídeo da TV.", 22, 158, Muted)]);
+        settings.Controls.Add(controls);
+        var activity = Card(0, 480, 900, 160, CardColor); activity.Controls.Add(Heading("ATIVIDADE DA REDE", 22, 14));
+        _log.SetBounds(22, 48, 850, 94); _log.Multiline = true; _log.ReadOnly = true; _log.ScrollBars = ScrollBars.Vertical; _log.BackColor = Bg; _log.ForeColor = Color.FromArgb(205, 218, 232); _log.BorderStyle = BorderStyle.None; _log.Font = new Font("Consolas", 8.5F);
+        activity.Controls.Add(_log); settings.Controls.Add(activity); _pages["Configurações"] = settings;
+        UpdateSettingLabels();
+    }
+
+    private static Panel Page() => new() { Dock = DockStyle.Fill, BackColor = Bg, AutoScroll = true };
+    private static Panel Card(int x, int y, int w, int h, Color color) => new() { Location = new Point(x, y), Size = new Size(w, h), BackColor = color };
+    private static Label Heading(string text, int x, int y) => Label(text, x, y, Color.White, 10F, true);
+    private static Label Label(string text, int x, int y, Color color, float size = 9F, bool bold = false) => new() { Text = text, AutoSize = true, Location = new Point(x, y), ForeColor = color, Font = new Font(bold ? "Segoe UI Semibold" : "Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular) };
+    private static Control Info(string text, int x, int y, int w, int h) { var p = new Panel { Location = new Point(x, y), Size = new Size(w, h), BackColor = Color.FromArgb(24, 32, 43) }; p.Controls.Add(new Label { Text = text, AutoSize = false, Size = new Size(w - 32, h - 12), Location = new Point(16, 8), ForeColor = Muted }); return p; }
+    private static Panel MessageCard(string title, string description, string status) { var p = Card(0, 0, 900, 230, CardColor); p.Controls.Add(Heading(title, 24, 24)); p.Controls.Add(new Label { Text = description, AutoSize = false, Size = new Size(820, 82), Location = new Point(24, 70), ForeColor = Muted }); p.Controls.Add(Label(status, 24, 174, Color.FromArgb(226, 185, 106), 8F, true)); return p; }
+    private static void Style(Button b, Color color) { b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = color; b.ForeColor = Color.White; b.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold); b.Cursor = Cursors.Hand; }
+
+    private void Navigate(string page)
+    {
+        if (!_pages.TryGetValue(page, out var panel)) return;
+        _host.Controls.Clear(); _host.Controls.Add(panel); _title.Text = page;
+        _subtitle.Text = page switch { "Início" => "Seu espaço de jogos, mídia e conexão com o PS2.", "Jogos" => "Biblioteca, favoritos e acesso ao catálogo oficial.", "Social" => "Amigos, conversas e presença.", "Música" => "Sua coleção de áudio e controles de reprodução.", _ => "Rede, conta, áudio e preferências do console." };
+        foreach (var item in _nav) { var active = item.Key == page; item.Value.BackColor = active ? Color.FromArgb(26, 49, 39) : Side; item.Value.ForeColor = active ? Bright : Muted; }
     }
 
     private async void ToggleClicked(object? sender, EventArgs e)
     {
-        _toggle.Enabled = false;
+        _serverButton.Enabled = false;
         try { if (_stop is null) await StartServerAsync(); else await StopServerAsync(); }
         catch (Exception ex) { Log("Erro: " + ex.Message); await StopServerAsync(); }
-        finally { _toggle.Enabled = true; }
+        finally { _serverButton.Enabled = true; }
     }
-
     private Task StartServerAsync()
     {
-        _stop = new CancellationTokenSource();
-        var token = _stop.Token;
-        _tcp = new TcpListener(IPAddress.Any, TcpPort); _tcp.Start(16);
-        _udp = new UdpClient(new IPEndPoint(IPAddress.Any, DiscoveryPort));
-        _toggle.Text = "PARAR SERVIDOR"; _toggle.BackColor = Color.FromArgb(145, 48, 54);
-        _state.Text = "●  SERVIDOR LAN ATIVO"; _state.ForeColor = Color.FromArgb(90, 220, 150);
-        RefreshAddress(); Log($"LAN ativo. UDP {DiscoveryPort} / TCP {TcpPort}.");
-        _ = AcceptLoopAsync(_tcp, token); _ = DiscoveryLoopAsync(_udp, token);
-        return Task.CompletedTask;
+        _stop = new CancellationTokenSource(); var token = _stop.Token;
+        _tcp = new TcpListener(IPAddress.Any, TcpPort); _tcp.Start(16); _udp = new UdpClient(new IPEndPoint(IPAddress.Any, DiscoveryPort));
+        _serverButton.Text = "PARAR SERVIDOR"; _serverButton.BackColor = Color.FromArgb(145, 48, 54);
+        _serverState.Text = "●  SERVIDOR LAN ATIVO"; _serverState.ForeColor = Bright; RefreshAddress();
+        Log($"LAN ativo. UDP {DiscoveryPort} / TCP {TcpPort}."); _ = AcceptLoopAsync(_tcp, token); _ = DiscoveryLoopAsync(_udp, token); return Task.CompletedTask;
     }
-
     private async Task StopServerAsync()
     {
-        var cts = _stop; if (cts is null) return;
-        _stop = null; cts.Cancel(); _tcp?.Stop(); _udp?.Close(); _tcp = null; _udp = null; cts.Dispose();
-        _toggle.Text = "LIGAR SERVIDOR LAN"; _toggle.BackColor = Color.FromArgb(16, 124, 64);
-        _state.Text = "●  SERVIDOR DESLIGADO"; _state.ForeColor = Color.Silver;
-        _ip.Text = "Endereço LAN: —"; Log("Servidor parado.");
-        await Task.CompletedTask;
+        var cts = _stop; if (cts is null) return; _stop = null; cts.Cancel(); _tcp?.Stop(); _udp?.Close(); _tcp = null; _udp = null; cts.Dispose();
+        _serverButton.Text = "LIGAR SERVIDOR LAN"; _serverButton.BackColor = Green; _serverState.Text = "●  SERVIDOR DESLIGADO"; _serverState.ForeColor = Muted; _serverAddress.Text = "Endereço LAN: —"; Log("Servidor parado."); await Task.CompletedTask;
     }
 
     private async void LoginClicked(object? sender, EventArgs e)
     {
-        _login.Enabled = false; _authStop?.Cancel(); _authStop = new CancellationTokenSource();
-        var ct = _authStop.Token;
+        _loginButton.Enabled = false; _authStop?.Cancel(); _authStop = new CancellationTokenSource(); var ct = _authStop.Token;
         try
         {
-            var clientId = _clientId.Text.Trim();
-            SaveClientId(clientId);
-            if (await _identity.TryRefreshAsync(clientId, ct))
-            {
-                _authStatus.Text = "Sessão Microsoft renovada. Vínculo Xbox/perfil ainda não confirmado.";
-                _deviceCode.Text = "Sessão restaurada com refresh token protegido pelo DPAPI.";
-                Log("Sessão Microsoft renovada com sucesso.");
-                return;
-            }
-            var device = await _identity.BeginAsync(clientId, ct);
-            _deviceCode.Text = $"CÓDIGO: {device.UserCode}    •    {device.VerificationUri}";
-            _authStatus.Text = "Aguardando você autorizar no navegador…";
-            Log("Código Microsoft solicitado. Nenhum token será exibido no log.");
-            Process.Start(new ProcessStartInfo(device.VerificationUri) { UseShellExecute = true });
-            var token = await _identity.PollAsync(clientId, device, ct);
-            _authStatus.Text = "Microsoft autorizado. Vínculo Xbox/perfil ainda não confirmado.";
-            _deviceCode.Text = "Autorização concluída. O token de atualização foi protegido pelo DPAPI do Windows.";
-            Log($"Microsoft OAuth concluído; access token válido por aproximadamente {token.ExpiresIn}s.");
+            var id = _clientId.Text.Trim(); SaveClientId(id);
+            if (await _identity.TryRefreshAsync(id, ct)) { SetAuth("Sessão Microsoft renovada. Perfil Xbox ainda não validado.", "Sessão restaurada; refresh token protegido pelo DPAPI."); Log("Sessão Microsoft renovada."); return; }
+            var device = await _identity.BeginAsync(id, ct);
+            SetAuth("Aguardando aprovação no navegador…", $"CÓDIGO: {device.UserCode}  •  {device.VerificationUri}");
+            Log("Código Microsoft solicitado. Tokens não são exibidos no log."); OpenUrl(device.VerificationUri);
+            var token = await _identity.PollAsync(id, device, ct);
+            SetAuth("Microsoft autorizado. Perfil Xbox ainda não validado.", "Autorização concluída; refresh token protegido pelo DPAPI do Windows.");
+            Log($"OAuth Microsoft concluído; access token válido por aproximadamente {token.ExpiresIn}s.");
         }
-        catch (OperationCanceledException) { _authStatus.Text = "Login cancelado."; }
-        catch (Exception ex) { _authStatus.Text = "Falha no login: " + ex.Message; Log("OAuth: " + ex.Message); }
-        finally { _login.Enabled = true; }
+        catch (OperationCanceledException) { SetAuth("Login cancelado.", "Você pode iniciar uma nova tentativa."); }
+        catch (Exception ex) { SetAuth("Falha no login: " + ex.Message, "Confira o Client ID e a configuração de aplicativo público."); Log("OAuth: " + ex.Message); }
+        finally { _loginButton.Enabled = true; }
     }
+    private void SetAuth(string state, string code) { _accountState.Text = state; _deviceCode.Text = code; }
 
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken ct)
     {
-        try
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                var client = await listener.AcceptTcpClientAsync(ct); client.NoDelay = true;
-                Interlocked.Increment(ref _clients); Ui(() => Log("Cliente LAN conectado."));
-                _ = HandleClientAsync(client, ct);
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (ObjectDisposedException) { }
-        catch (SocketException) when (ct.IsCancellationRequested) { }
-        catch (Exception ex) { Ui(() => Log("TCP: " + ex.Message)); }
+        try { while (!ct.IsCancellationRequested) { var client = await listener.AcceptTcpClientAsync(ct); client.NoDelay = true; Interlocked.Increment(ref _clients); Ui(() => Log("Cliente LAN conectado.")); _ = HandleClientAsync(client, ct); } }
+        catch (OperationCanceledException) { } catch (ObjectDisposedException) { } catch (SocketException) when (ct.IsCancellationRequested) { } catch (Exception ex) { Ui(() => Log("TCP: " + ex.Message)); }
     }
-
     private async Task HandleClientAsync(TcpClient client, CancellationToken ct)
     {
-        using (client)
-        {
-            try
-            {
-                var stream = client.GetStream();
-                while (!ct.IsCancellationRequested && client.Connected)
-                {
-                    var line = await ReadBoundedLineAsync(stream, MaxLineBytes, ct);
-                    if (line is null) break;
-                    var response = ProcessMessage(line);
-                    await stream.WriteAsync(Encoding.UTF8.GetBytes(response + "\n"), ct);
-                }
-            }
-            catch (OperationCanceledException) { }
-            catch (IOException) { }
-            catch (Exception ex) { Ui(() => Log("Cliente: " + ex.Message)); }
-            finally { Interlocked.Decrement(ref _clients); Ui(() => Log("Cliente desconectado.")); }
-        }
+        using (client) { try { var stream = client.GetStream(); while (!ct.IsCancellationRequested && client.Connected) { var line = await ReadBoundedLineAsync(stream, MaxLineBytes, ct); if (line is null) break; await stream.WriteAsync(Encoding.UTF8.GetBytes(ProcessMessage(line) + "\n"), ct); } } catch (OperationCanceledException) { } catch (IOException) { } catch (Exception ex) { Ui(() => Log("Cliente: " + ex.Message)); } finally { Interlocked.Decrement(ref _clients); Ui(() => Log("Cliente desconectado.")); } }
     }
-
     private static async Task<string?> ReadBoundedLineAsync(NetworkStream stream, int limit, CancellationToken ct)
     {
         var rented = ArrayPool<byte>.Shared.Rent(limit);
-        try
-        {
-            var count = 0;
-            while (count < limit)
-            {
-                var read = await stream.ReadAsync(rented.AsMemory(count, 1), ct);
-                if (read == 0) return count == 0 ? null : Encoding.UTF8.GetString(rented, 0, count);
-                if (rented[count] == (byte)'\n') return Encoding.UTF8.GetString(rented, 0, count).TrimEnd('\r');
-                count++;
-            }
-            throw new InvalidDataException("Mensagem excedeu 8 KB.");
-        }
+        try { var count = 0; while (count < limit) { var read = await stream.ReadAsync(rented.AsMemory(count, 1), ct); if (read == 0) return count == 0 ? null : Encoding.UTF8.GetString(rented, 0, count); if (rented[count] == (byte)'\n') return Encoding.UTF8.GetString(rented, 0, count).TrimEnd('\r'); count++; } throw new InvalidDataException("Mensagem excedeu 8 KB."); }
         finally { ArrayPool<byte>.Shared.Return(rented); }
     }
-
     private string ProcessMessage(string line)
     {
         try
         {
-            using var doc = JsonDocument.Parse(line);
-            var root = doc.RootElement;
-            var type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
+            using var doc = JsonDocument.Parse(line); var root = doc.RootElement; var type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
             return type switch
             {
                 "HELLO" => JsonSerializer.Serialize(new { type = "HELLO_ACK", protocol = 1, server = "DARKZserver" }),
                 "PING" => JsonSerializer.Serialize(new { type = "PONG", nonce = root.TryGetProperty("nonce", out var n) ? n.ToString() : "" }),
-                "GET_STATUS" => JsonSerializer.Serialize(new {
-                    type = "STATUS", bridge = "ready", microsoft = _identity.IsAuthenticated ? "oauth_authorized" : "not_connected",
-                    xbox_profile = "not_implemented", catalog = "provider_not_connected", clients = Volatile.Read(ref _clients)
-                }),
+                "GET_STATUS" => JsonSerializer.Serialize(new { type = "STATUS", bridge = "ready", microsoft = _identity.IsAuthenticated ? "oauth_authorized" : "not_connected", xbox_profile = "not_implemented", catalog = "provider_not_connected", clients = Volatile.Read(ref _clients) }),
                 "GET_PROFILE" => JsonSerializer.Serialize(new { type = "PROFILE", state = "not_implemented", reason = "OAuth Microsoft não equivale a um perfil Xbox validado." }),
                 "GET_CATALOG" => CatalogPage(root),
                 "GET_SETTINGS" => JsonSerializer.Serialize(new { type = "SETTINGS", volume = _volumeSetting, brightness = _brightnessSetting }),
@@ -283,80 +221,29 @@ internal sealed class ServerForm : Form
         }
         catch (JsonException) { return JsonSerializer.Serialize(new { type = "ERROR", message = "JSON inválido." }); }
     }
-
     private string CatalogPage(JsonElement root)
     {
-        var offset = root.TryGetProperty("offset", out var o) && o.TryGetInt32(out var ov) ? ov : 0;
-        var limit = root.TryGetProperty("limit", out var l) && l.TryGetInt32(out var lv) ? lv : 12;
+        var offset = root.TryGetProperty("offset", out var o) && o.TryGetInt32(out var ov) ? ov : 0; var limit = root.TryGetProperty("limit", out var l) && l.TryGetInt32(out var lv) ? lv : 12;
         var games = _catalog.GetPage(offset, limit);
-        return JsonSerializer.Serialize(new {
-            type = "CATALOG_PAGE", offset, limit = Math.Clamp(limit, 1, 20), count = games.Count,
-            source = "provider_not_connected", games,
-            message = "A camada de cache está pronta; uma fonte Xbox autorizada/estável ainda precisa ser integrada."
-        });
+        return JsonSerializer.Serialize(new { type = "CATALOG_PAGE", offset, limit = Math.Clamp(limit, 1, 20), count = games.Count, source = "provider_not_connected", games, message = "Uma fonte Xbox autorizada/estável ainda precisa ser integrada." });
     }
-
     private async Task DiscoveryLoopAsync(UdpClient udp, CancellationToken ct)
     {
-        try
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                var packet = await udp.ReceiveAsync(ct);
-                if (Encoding.ASCII.GetString(packet.Buffer).Trim() != "DARKZ_DISCOVER_V1") continue;
-                var reply = Encoding.ASCII.GetBytes($"DARKZ_SERVER_V1|{GetLanAddress()}|{TcpPort}");
-                await udp.SendAsync(reply, packet.RemoteEndPoint, ct);
-                Ui(() => Log($"Descoberta respondida para {packet.RemoteEndPoint.Address}."));
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (ObjectDisposedException) { }
-        catch (SocketException) when (ct.IsCancellationRequested) { }
-        catch (Exception ex) { Ui(() => Log("UDP: " + ex.Message)); }
+        try { while (!ct.IsCancellationRequested) { var packet = await udp.ReceiveAsync(ct); if (Encoding.ASCII.GetString(packet.Buffer).Trim() != "DARKZ_DISCOVER_V1") continue; var reply = Encoding.ASCII.GetBytes($"DARKZ_SERVER_V1|{GetLanAddress()}|{TcpPort}"); await udp.SendAsync(reply, packet.RemoteEndPoint, ct); Ui(() => Log($"Descoberta respondida para {packet.RemoteEndPoint.Address}.")); } }
+        catch (OperationCanceledException) { } catch (ObjectDisposedException) { } catch (SocketException) when (ct.IsCancellationRequested) { } catch (Exception ex) { Ui(() => Log("UDP: " + ex.Message)); }
     }
 
-
-    private static string ClientSettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DARKZserver", "client-id.txt");
-
-    private static string LoadClientId()
-    {
-        try { return File.Exists(ClientSettingsPath) ? File.ReadAllText(ClientSettingsPath).Trim() : ""; }
-        catch (IOException) { return ""; }
-    }
-
-    private static void SaveClientId(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(ClientSettingsPath)!);
-        File.WriteAllText(ClientSettingsPath, value.Trim());
-    }
-
-    private void RefreshAddress() => _ip.Text = $"Endereço LAN: {GetLanAddress()}    |    TCP {TcpPort}    |    UDP {DiscoveryPort}";
-
+    private static string ClientSettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DARKZserver", "client-id.txt");
+    private static string LoadClientId() { try { return File.Exists(ClientSettingsPath) ? File.ReadAllText(ClientSettingsPath).Trim() : ""; } catch (IOException) { return ""; } }
+    private static void SaveClientId(string value) { if (string.IsNullOrWhiteSpace(value)) return; Directory.CreateDirectory(Path.GetDirectoryName(ClientSettingsPath)!); File.WriteAllText(ClientSettingsPath, value.Trim()); }
+    private void RefreshAddress() => _serverAddress.Text = $"Endereço LAN: {GetLanAddress()}  •  TCP {TcpPort}  •  UDP {DiscoveryPort}";
     private static string GetLanAddress()
     {
-        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
-        {
-            if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-            var ip = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(x =>
-                x.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(x.Address));
-            if (ip is not null) return ip.Address.ToString();
-        }
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces()) { if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue; var ip = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(x.Address)); if (ip is not null) return ip.Address.ToString(); }
         return "IP não encontrado";
     }
-
-    private void UpdateSettingLabels()
-    {
-        _volumeSetting = _volume.Value;
-        _brightnessSetting = _brightness.Value;
-        _volumeValue.Text = $"{_volumeSetting}%";
-        _brightnessValue.Text = $"{_brightnessSetting}%";
-    }
-
-    private void Log(string message)
-    {
-        if (!IsDisposed) _log.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
-    }
+    private void UpdateSettingLabels() { _volumeSetting = _volume.Value; _brightnessSetting = _brightness.Value; _volumeValue.Text = _volumeSetting + "%"; _brightnessValue.Text = _brightnessSetting + "%"; }
+    private void Log(string message) { if (!IsDisposed && _log.IsHandleCreated) _log.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}"); }
     private void Ui(Action action) { if (!IsDisposed && IsHandleCreated) BeginInvoke(action); }
+    private static void OpenUrl(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { MessageBox.Show("Não foi possível abrir o navegador: " + ex.Message, "DARKZ", MessageBoxButtons.OK, MessageBoxIcon.Warning); } }
 }
