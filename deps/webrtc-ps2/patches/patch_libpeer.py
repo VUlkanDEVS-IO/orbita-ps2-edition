@@ -339,7 +339,6 @@ edit('sctp.c', '''  usrsctp_init(0, sctp_outgoing_data_cb, NULL);''',
      '''  /* [XC360] no "SCTP timer"/"iterator" threads on bare metal: the caller
    * drives timers through sctp_usrsctp_handle_timers(). */
   usrsctp_init_nothreads(0, sctp_outgoing_data_cb, NULL);''')
-edit('sctp.c', '''    usleep(20 * 1000);''', '''    ports_sleep_ms(20); /* [XC360] */''')
 edit('sctp.c', '''#include "dtls_srtp.h"
 #include "sctp.h"''', '''#include "dtls_srtp.h"
 #include "ports.h"
