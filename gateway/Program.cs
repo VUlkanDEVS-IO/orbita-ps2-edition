@@ -45,6 +45,8 @@ internal sealed class ServerForm : Form
     private TcpListener? _tcp;
     private UdpClient? _udp;
     private int _clients;
+    private volatile int _volumeSetting = 80;
+    private volatile int _brightnessSetting = 100;
 
     public ServerForm()
     {
@@ -275,7 +277,7 @@ internal sealed class ServerForm : Form
                 }),
                 "GET_PROFILE" => JsonSerializer.Serialize(new { type = "PROFILE", state = "not_implemented", reason = "OAuth Microsoft não equivale a um perfil Xbox validado." }),
                 "GET_CATALOG" => CatalogPage(root),
-                "GET_SETTINGS" => JsonSerializer.Serialize(new { type = "SETTINGS", volume = _volume.Value, brightness = _brightness.Value }),
+                "GET_SETTINGS" => JsonSerializer.Serialize(new { type = "SETTINGS", volume = _volumeSetting, brightness = _brightnessSetting }),
                 _ => JsonSerializer.Serialize(new { type = "NOT_IMPLEMENTED", message = "Operação indisponível nesta versão." })
             };
         }
@@ -346,8 +348,10 @@ internal sealed class ServerForm : Form
 
     private void UpdateSettingLabels()
     {
-        _volumeValue.Text = $"{_volume.Value}%";
-        _brightnessValue.Text = $"{_brightness.Value}%";
+        _volumeSetting = _volume.Value;
+        _brightnessSetting = _brightness.Value;
+        _volumeValue.Text = $"{_volumeSetting}%";
+        _brightnessValue.Text = $"{_brightnessSetting}%";
     }
 
     private void Log(string message)
