@@ -6,6 +6,8 @@
 #include "xui_ps2.h"
 #include "game_art.h"
 #include <string.h>
+#include <stdlib.h>
+#include <malloc.h>
 #define RGB(r,g,b) GS_SETREG_RGBAQ((r),(g),(b),0x80,0)
 #define BG RGB(15,18,24)
 #define HEADER RGB(20,23,30)
@@ -21,10 +23,31 @@ static GSTEXTURE cover_tex[DARKZ_ART_COUNT], hero_tex[DARKZ_ART_COUNT];
 static int textures_ready;
 static void rect(GSGLOBAL *gs,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,x+w,y+h,1,c);}
 static void text(GSGLOBAL *gs,GSFONTM *f,float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,f,x,y,2,s,c,v);}
+/*
+ * gsKit's texture path submits Texture->Mem as a DMA REF source. Keep the
+ * embedded const arrays in ROM/read-only data, but stage each upload through
+ * 128-byte-aligned EE RAM as done by gsKit's own loaders.
+ */
 static void upload(GSGLOBAL *gs,GSTEXTURE *t,const uint16_t *p,int w,int h){
- memset(t,0,sizeof(*t));t->Width=w;t->Height=h;t->PSM=GS_PSM_CT16;t->Mem=(void*)p;
+ size_t bytes=gsKit_texture_size_ee(w,h,GS_PSM_CT16);
+ uint16_t *aligned;
+
+ memset(t,0,sizeof(*t));
+ t->Width=w;t->Height=h;t->PSM=GS_PSM_CT16;
+ t->Filter=GS_FILTER_LINEAR;
  t->Vram=gsKit_vram_alloc(gs,gsKit_texture_size(w,h,GS_PSM_CT16),GSKIT_ALLOC_USERBUFFER);
- t->Filter=GS_FILTER_LINEAR;if(t->Vram!=GSKIT_ALLOC_ERROR)gsKit_texture_upload(gs,t);
+ if(t->Vram==GSKIT_ALLOC_ERROR){t->Mem=NULL;return;}
+
+ aligned=(uint16_t*)memalign(128,bytes);
+ if(!aligned){t->Vram=GSKIT_ALLOC_ERROR;t->Mem=NULL;return;}
+
+ memcpy(aligned,p,bytes);
+ t->Mem=aligned;
+ gsKit_texture_upload(gs,t);
+ /* gsKit_texture_send waits for GIF DMA to finish before returning. */
+ dmaKit_wait_fast();
+ free(aligned);
+ t->Mem=NULL;
 }
 static void image(GSGLOBAL *gs,GSTEXTURE *t,float x,float y,float w,float h){
  if(t->Vram==GSKIT_ALLOC_ERROR||t->Vram==0)return;
