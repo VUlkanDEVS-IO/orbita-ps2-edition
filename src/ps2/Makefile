@@ -1,5 +1,5 @@
 EE_BIN = ORBITA.ELF
-EE_OBJS = main.o xui_ps2.o orbita_input.o game_art.o orbita/orbita_login_task.o \
+EE_OBJS = main.o xui_ps2.o orbita_input.o game_art.o orbita/orbita_login_task.o orbita/orbita_session_task.o \
           orbita/login/xbox_auth.o orbita/login/login_flow.o orbita/login/https.o \
           orbita/login/http_parse.o orbita/login/ca_roots.o orbita/login/cjson/cJSON.o \
           orbita/login/xc_port_ps2.o orbita/catalog/xc_catalog.o \
