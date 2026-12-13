@@ -48,8 +48,8 @@ enum { XCC_COVER = 0, XCC_HERO = 1 };
 #define XCC_COVER_H      264
 /* v0.20.0: hero em 1280x720 (era 640x360 ampliado 2x no menu, macio): o
  * XUI só copia, nítido. ~3,7 MB decodificado cada (ver max_heroes). */
-#define XCC_HERO_W       1280
-#define XCC_HERO_H       720
+#define XCC_HERO_W       640
+#define XCC_HERO_H       360
 
 /* Pixel UI_RGB (XUI_FMT_UIRGB do xui.h): (b<<24)|(g<<16)|(r<<8). */
 #define XCC_PIX(r, g, b) (((uint32_t)(b) << 24) | ((uint32_t)(g) << 16) | ((uint32_t)(r) << 8))
