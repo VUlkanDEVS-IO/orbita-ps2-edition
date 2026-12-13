@@ -10,6 +10,7 @@
 #include <libpad.h>
 #include <netman.h>
 #include <ps2ip.h>
+#include <netdb.h>
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <gsToolkit.h>
@@ -23,7 +24,8 @@ static struct padButtonStatus pad;
 static t_ip_info netinfo;
 static GSGLOBAL *gs;
 static GSFONTM *font;
-static int net_ok, link_ok, dhcp_ok, net_error, pad_ok;
+static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
+static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
@@ -37,6 +39,8 @@ static int page=0, selected=0, quick_selected=0, quick_return_page=0;
 #define GREEN COL(70,220,150)
 #define AMBER COL(255,185,65)
 #define RED COL(245,90,100)
+
+static void format_ipv4(char *out,const void *address);
 
 static int start_network(void){
  struct ip4_addr ip,mask,gw; int r,i;
@@ -58,6 +62,13 @@ static int start_network(void){
   if(ps2ip_getconfig("sm0",&netinfo))dhcp_ok=(netinfo.dhcp_enabled && netinfo.dhcp_status==DHCP_STATE_BOUND);
   if(link_ok && dhcp_ok)break;
   usleep(500000);
+ }
+ if(dhcp_ok){
+  struct hostent *resolved=gethostbyname("login.live.com");
+  if(resolved && resolved->h_addr_list && resolved->h_addr_list[0]){
+   format_ipv4(dns_ip,resolved->h_addr_list[0]);
+   dns_ok=1;
+  }
  }
  return 0;
 }
@@ -86,14 +97,16 @@ static void format_ipv4(char *out,const void *address){
 static void network_page(void){
  char s[80]; header("DIAGNOSTICO ETHERNET"); box(24,112,592,294,PANEL);
  label(44,132,.52f,WHITE,"DEV9 / SMAP / TCP-IP");
- label(44,178,.40f,MUTED,"Driver"); label(330,178,.40f,net_ok?GREEN:RED,net_ok?"INICIALIZADO":"FALHOU");
- label(44,216,.40f,MUTED,"Cabo / link"); label(330,216,.40f,link_ok?GREEN:AMBER,link_ok?"CONECTADO":"SEM LINK");
- label(44,254,.40f,MUTED,"DHCP"); label(330,254,.40f,dhcp_ok?GREEN:AMBER,dhcp_ok?"IP RECEBIDO":"AGUARDANDO");
+label(44,166,.38f,MUTED,"Driver"); label(330,166,.38f,net_ok?GREEN:RED,net_ok?"INICIALIZADO":"FALHOU");
+ label(44,202,.38f,MUTED,"Cabo / link"); label(330,202,.38f,link_ok?GREEN:AMBER,link_ok?"CONECTADO":"SEM LINK");
+ label(44,238,.38f,MUTED,"DHCP"); label(330,238,.38f,dhcp_ok?GREEN:AMBER,dhcp_ok?"IP RECEBIDO":"AGUARDANDO");
+ label(44,274,.38f,MUTED,"DNS login.live.com"); label(330,274,.38f,dns_ok?GREEN:AMBER,dns_ok?"RESOLVIDO":"SEM RESPOSTA");
  if(dhcp_ok){
-  format_ipv4(s,&netinfo.ipaddr); label(44,302,.42f,WHITE,"IP:"); label(110,302,.42f,WHITE,s);
-  format_ipv4(s,&netinfo.gw); label(44,340,.42f,WHITE,"GATEWAY:"); label(180,340,.42f,WHITE,s);
- }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,302,.38f,MUTED,s);label(44,340,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
- label(44,380,.32f,CYAN,"OPL e a rede do aplicativo sao camadas separadas.");
+  format_ipv4(s,&netinfo.ipaddr); label(44,316,.40f,WHITE,"IP:"); label(110,316,.40f,WHITE,s);
+  format_ipv4(s,&netinfo.gw); label(44,350,.40f,WHITE,"GATEWAY:"); label(180,350,.40f,WHITE,s);
+  if(dns_ok){label(44,384,.34f,MUTED,"IP DNS:");label(150,384,.34f,WHITE,dns_ip);}
+ }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,316,.36f,MUTED,s);label(44,350,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
+ label(44,414,.28f,CYAN,"DNS OK nao significa login Xbox ou TLS validado.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void controls_page(void){
