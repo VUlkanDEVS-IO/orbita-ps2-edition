@@ -55,6 +55,28 @@ edit('netinet/sctp_os_userspace.h', '''#include <netinet/in.h>
 #if defined(__PS2__)
 /* PS2SDK tcpip.h provides lwIP socket ABI, not BSD compatibility names. */
 #include <stdint.h>
+#include <stddef.h>
+/* PS2SDK's lwIP socket headers omit POSIX ancillary-data declarations. */
+#ifndef ORBITA_PS2_CMSG_COMPAT
+#define ORBITA_PS2_CMSG_COMPAT
+struct cmsghdr {
+	size_t cmsg_len;
+	int cmsg_level;
+	int cmsg_type;
+};
+#ifndef CMSG_ALIGN
+#define CMSG_ALIGN(len) (((len) + sizeof(size_t) - 1) & ~(sizeof(size_t) - 1))
+#endif
+#ifndef CMSG_SPACE
+#define CMSG_SPACE(len) (CMSG_ALIGN(sizeof(struct cmsghdr)) + CMSG_ALIGN(len))
+#endif
+#ifndef CMSG_LEN
+#define CMSG_LEN(len) (CMSG_ALIGN(sizeof(struct cmsghdr)) + (len))
+#endif
+#ifndef CMSG_DATA
+#define CMSG_DATA(cmsg) ((unsigned char *)(cmsg) + CMSG_ALIGN(sizeof(struct cmsghdr)))
+#endif
+#endif
 #ifndef IN_MULTICAST
 #define IN_MULTICAST(addr) ((((uint32_t)(addr)) & 0xf0000000u) == 0xe0000000u)
 #endif
