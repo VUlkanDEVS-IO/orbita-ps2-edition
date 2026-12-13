@@ -17,7 +17,6 @@
 #include <ps2snd.h>
 #include "xui_ps2.h"
 #include "game_art.h"
-#include "darkz_bridge.h"
 #include "orbita_input.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
@@ -34,7 +33,6 @@ static GSFONTM *font;
 static int net_ok, link_ok, dhcp_ok, dns_ok, net_error, pad_ok;
 static char dns_ip[20];
 static int page=0, selected=0, quick_selected=0, quick_return_page=0;
-static int applied_volume=-1, last_setting_volume=-1, last_setting_brightness=-1;
 
 #define COL(r,g,b) GS_SETREG_RGBAQ(r,g,b,0x80,0)
 #define WHITE COL(245,248,255)
@@ -104,7 +102,7 @@ static void header(const char *v){
  label(490,18,.36f,MUTED,"DEV BUILD"); label(24,72,.48f,WHITE,v);
 }
 static void home(void){
- darkz_xui_home(gs,font,selected,darkz_bridge_connected());
+ darkz_xui_home(gs,font,selected,dns_ok);
 }
 static void format_ipv4(char *out,const void *address){
  const unsigned char *b=(const unsigned char*)address;
@@ -122,8 +120,8 @@ label(44,166,.38f,MUTED,"Driver"); label(330,166,.38f,net_ok?GREEN:RED,net_ok?"I
   format_ipv4(s,&netinfo.gw); label(44,350,.40f,WHITE,"GATEWAY:"); label(180,350,.40f,WHITE,s);
   if(dns_ok){label(44,384,.34f,MUTED,"IP DNS:");label(150,384,.34f,WHITE,dns_ip);}
  }else{sprintf(s,"CODIGO DE INICIALIZACAO: %d",net_error);label(44,316,.36f,MUTED,s);label(44,350,.34f,MUTED,"Use cabo LAN e DHCP ativo no roteador.");}
- label(44,396,.30f,darkz_bridge_connected()?GREEN:AMBER,darkz_bridge_status());
- label(44,414,.28f,CYAN,"DNS OK nao significa login Xbox ou TLS validado.");
+ label(44,396,.30f,dns_ok?GREEN:AMBER,dns_ok?"INTERNET: DNS OK":"INTERNET: SEM DNS");
+ label(44,414,.28f,CYAN,"PS2 conectado diretamente ao roteador por Ethernet.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void controls_page(void){
@@ -148,12 +146,12 @@ static void quick_page(void){
 }
 static void about_page(void){
  header("SOBRE"); box(24,112,592,294,PANEL);
- label(44,138,.58f,WHITE,"DARKZ XBOX CLOUD CLIENT");
- label(44,194,.42f,CYAN,"DEV BUILD - INTERFACE GRAFICA");
- label(44,244,.38f,MUTED,"Port independente inspirado no Orbita Xbox 360.");
- label(44,286,.38f,WHITE,"Criador original: Sergio Lima / sergiolimasks");
- label(44,324,.36f,CYAN,"github.com/Ruanzinh/orbita");
- label(44,370,.34f,AMBER,"Streaming xCloud ainda nao implementado.");
+ label(44,138,.58f,WHITE,"ORBITA PS2 EDITION");
+ label(44,194,.42f,CYAN,"NATIVE PLAYSTATION 2 PORT");
+ label(44,244,.38f,MUTED,"Port nativo PS2SDK do cliente Orbita Xbox Cloud.");
+ label(44,286,.38f,WHITE,"Orbita original: Sergio Lima / sergiolimasks");
+ label(44,324,.36f,CYAN,"github.com/VUlkanDEVS-IO/orbita-ps2-edition");
+ label(44,370,.34f,AMBER,"Login, catalogo e streaming estao em porte.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void cloud_page(void){
@@ -161,31 +159,20 @@ static void cloud_page(void){
  box(24,112,592,294,PANEL);
  label(44,138,.36f,CYAN,"JOGO SELECIONADO");
  label(44,174,.62f,WHITE,darkz_art_titles[selected]);
- label(44,232,.42f,AMBER,"XBOX CLOUD: SESSAO AINDA NAO IMPLEMENTADA");
- label(44,278,.36f,MUTED,"A arte exibida foi baixada da rede durante o build.");
- label(44,312,.36f,MUTED,"Login Microsoft, catalogo da conta e streaming real");
- label(44,340,.36f,MUTED,"ainda exigem implementacao e testes no console.");
+ label(44,232,.42f,AMBER,"ORBITA STREAM: MODULO EM PORTE");
+ label(44,278,.36f,MUTED,"Arte incorporada no ELF para teste da interface PS2.");
+ label(44,312,.36f,MUTED,"Login Microsoft, catalogo real e transporte de video");
+ label(44,340,.36f,MUTED,"estao sendo adaptados para PS2SDK/MIPS.");
  label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void render(void){
- int volume=darkz_bridge_volume(),brightness=darkz_bridge_brightness();
  gsKit_clear(gs,BLACK);
  if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==5)quick_page(); else about_page();
- if(sound_ok && volume!=applied_volume){
-  unsigned short level=(unsigned short)((volume*0x3fff)/100);
-  sceSdSetParam(0|SD_PARAM_MVOLL,level); sceSdSetParam(0|SD_PARAM_MVOLR,level);
-  sceSdSetParam(1|SD_PARAM_MVOLL,level); sceSdSetParam(1|SD_PARAM_MVOLR,level);
-  applied_volume=volume;
- }
- if(brightness<100){
-  unsigned char alpha=(unsigned char)(((100-brightness)*0x80)/100);
-  gsKit_prim_sprite(gs,0,0,640,448,1,GS_SETREG_RGBAQ(0,0,0,alpha,0));
- }
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
- net_error=start_network(); if(dhcp_ok)darkz_bridge_init(); graphics_init();
+ net_error=start_network(); graphics_init();
  sound_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
@@ -213,10 +200,6 @@ int main(int argc,char **argv){
     }else if((pressed&PAD_CIRCLE)&&!(previous&PAD_CIRCLE))page=0;
     previous=pressed; render();
    }else if(state!=PAD_STATE_STABLE){pad_ok=0;render();}
-  }
-  darkz_bridge_poll();
-  if(darkz_bridge_volume()!=last_setting_volume || darkz_bridge_brightness()!=last_setting_brightness){
-   last_setting_volume=darkz_bridge_volume(); last_setting_brightness=darkz_bridge_brightness(); render();
   }
   usleep(16000);
  }
