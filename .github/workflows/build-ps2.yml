@@ -29,9 +29,9 @@ jobs:
             echo "$PS2DEV/dvp/bin"
             echo "$PS2DEV/ps2sdk/bin"
           } >> "$GITHUB_PATH"
-      - name: Build mbedTLS 3.4.0 for the PS2 Emotion Engine
+      - name: Build libpeer, usrsctp, libsrtp and DTLS-SRTP for PS2
         shell: bash
-        run: bash deps/mbedtls-ps2/build.sh
+        run: bash deps/webrtc-ps2/build.sh
       - name: Build and install gsKit
         shell: bash
         run: |
@@ -66,6 +66,7 @@ jobs:
           cp tools/fetch_covers.py release/ORBITA-PS2-OPL/SOURCE/
           cp -r src/ps2/orbita release/ORBITA-PS2-OPL/SOURCE/
           cp -r deps/mbedtls-ps2 release/ORBITA-PS2-OPL/SOURCE/
+          cp -r deps/webrtc-ps2 release/ORBITA-PS2-OPL/SOURCE/
           cd release
           zip -r ORBITA-PS2-OPL.zip ORBITA-PS2-OPL
       - uses: actions/upload-artifact@v4
