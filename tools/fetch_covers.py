@@ -96,9 +96,13 @@ def main():
     for index, (title, app) in enumerate(GAMES):
         cover_data = fetch_steam_asset(app, "library_600x900.jpg", required=True)
         cover_img = center_crop(Image.open(BytesIO(cover_data)), COVER)
+        preview_dir = ROOT / "build" / "preview_art"
+        preview_dir.mkdir(parents=True, exist_ok=True)
+        cover_img.save(preview_dir / f"{index}_cover.png")
         hero_data = fetch_steam_asset(app, "library_hero.jpg", required=False)
         hero_img = (Image.open(BytesIO(hero_data)) if hero_data else cover_img)
         hero_img = center_crop(hero_img, HERO)
+        hero_img.save(preview_dir / f"{index}_hero.png")
 
         cn, hn = f"cover_{index}", f"hero_{index}"
         cover_names.append(cn)
