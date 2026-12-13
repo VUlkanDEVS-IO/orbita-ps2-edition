@@ -238,9 +238,9 @@ static void render(void){
  gsKit_queue_exec(gs); gsKit_sync_flip(gs); gsKit_TexManager_nextFrame(gs);
 }
 int main(int argc,char **argv){
- int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
+ int previous=0,state,pressed,combo; static int combo_previous=0; (void)argc;(void)argv;
  net_error=-8; (void)prepare_iop(); graphics_init();
- /* Build #290: graphics + DualShock 2 only. No catalog, audio, storage, or network startup. */
+ /* Build #291: dashboard + DualShock 2; network remains lazy and OPL USB state is preserved. */
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
  for(;;){
@@ -251,7 +251,7 @@ int main(int argc,char **argv){
     (void)orbita_input_update(&orbita_input,&pad,16.6666667);
     orbita_session_set_pad(&pad);
     pressed=(unsigned short)(~pad.btns);
-    combo=0; combo_previous=0; /* Disable quick menu in diagnostic build. */
+    combo=((pressed&PAD_R3)!=0 && (pressed&PAD_START)!=0);
     if(combo && !combo_previous){
      if(page==5)page=quick_return_page;
      else{quick_return_page=page;page=5;}
