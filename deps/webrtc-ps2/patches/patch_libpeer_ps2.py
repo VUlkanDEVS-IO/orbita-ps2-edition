@@ -346,4 +346,14 @@ edit("stun.c",
       break;
 #endif""")
 
+
+edit("ports.h",
+'''void ports_sleep_ms(int ms);''',
+'''void ports_sleep_ms(int ms);
+void ports_random_bytes(void *buf, size_t n);''')
+edit("utils.c",
+'''#include "utils.h"''',
+'''#include "utils.h"
+#include "ports.h"''')
+
 print("PS2 libpeer integration hooks applied")
