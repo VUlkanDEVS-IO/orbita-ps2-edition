@@ -14,13 +14,16 @@
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <gsToolkit.h>
-#include <libsd.h>
+#include <ps2snd.h>
 #include "xui_ps2.h"
 #include "game_art.h"
 #include "darkz_bridge.h"
 
 extern unsigned char DEV9_irx[], NETMAN_irx[], SMAP_irx[];
 extern unsigned int size_DEV9_irx, size_NETMAN_irx, size_SMAP_irx;
+extern unsigned char LIBSD_irx[], PS2SND_irx[];
+extern unsigned int size_LIBSD_irx, size_PS2SND_irx;
+static int sound_ok=0;
 static unsigned char pad_buffer[256] __attribute__((aligned(64)));
 static struct padButtonStatus pad;
 static t_ip_info netinfo;
@@ -74,6 +77,14 @@ static int start_network(void){
   }
  }
  return 0;
+}
+static void sound_init(void){
+ int r;
+ r=SifExecModuleBuffer(LIBSD_irx,size_LIBSD_irx,0,NULL,NULL);
+ if(r<0)return;
+ r=SifExecModuleBuffer(PS2SND_irx,size_PS2SND_irx,0,NULL,NULL);
+ if(r<0)return;
+ if(sceSdInit(0)>=0)sound_ok=1;
 }
 static void graphics_init(void){
  gs=gsKit_init_global(); font=gsKit_init_fontm();
@@ -158,7 +169,7 @@ static void render(void){
  int volume=darkz_bridge_volume(),brightness=darkz_bridge_brightness();
  gsKit_clear(gs,BLACK);
  if(page==0)home(); else if(page==1)cloud_page(); else if(page==2)network_page(); else if(page==3)controls_page(); else if(page==5)quick_page(); else about_page();
- if(volume!=applied_volume){
+ if(sound_ok && volume!=applied_volume){
   unsigned short level=(unsigned short)((volume*0x3fff)/100);
   sceSdSetParam(0|SD_PARAM_MVOLL,level); sceSdSetParam(0|SD_PARAM_MVOLR,level);
   sceSdSetParam(1|SD_PARAM_MVOLL,level); sceSdSetParam(1|SD_PARAM_MVOLR,level);
@@ -173,7 +184,7 @@ static void render(void){
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
  net_error=start_network(); if(dhcp_ok)darkz_bridge_init(); graphics_init();
- sceSdInit(0);
+ sound_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
  for(;;){
