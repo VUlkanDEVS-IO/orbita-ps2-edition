@@ -1,48 +1,51 @@
 # ORBITA PS2 Edition
 
-Native PlayStation 2 port of the Orbita Xbox Cloud Gaming client, built with PS2SDK for the Emotion Engine (MIPS R5900) and launched from OPL.
+Native PlayStation 2 port of the Orbita Xbox Cloud Gaming client, built with PS2SDK for the Emotion Engine (MIPS R5900) and packaged for OPL.
 
 Upstream project: https://github.com/Ruanzinh/orbita  
 Original author: Sergio Lima / sergiolimasks  
 License: GPL-3.0. This is an independent PS2 port, not an Xbox 360 XEX converter.
 
-## Build output
+## Latest verified build
 
-GitHub Actions builds a native MIPS ELF and packages it for OPL:
+GitHub Actions build **#285** completed successfully. It compiled and linked the native ELF, verified the MIPS R5900 ABI flags, and packaged the OPL ZIP.
 
-- ELF output: `src/ps2/ORBITA.ELF`
-- OPL package: `ORBITA-PS2-OPL.zip`
-- OPL entry: `ORBITA-PS2-OPL/BOOT.ELF`
+- [Build #285 and artifacts](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49136088096)
+- [Download ORBITA-PS2-OPL.zip](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49136088096/artifacts/16685039637)
+- [Download preview images](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49136088096/artifacts/16685043511)
+- OPL entry inside the ZIP: `ORBITA-PS2-OPL/BOOT.ELF`
+- ELF: `ELF32, little-endian, MIPS N32 / MIPS-III, R5900 flag`
 
-[Build ORBITA PS2 with GitHub Actions](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-ps2.yml)
+The OPL artifact SHA-256 is `07a3a2bac1bbafd30f4ae685bb8d47ae47d1969804f780ca750550406885b73a`.
 
 ## PS2 port architecture
 
 - Graphics: GSKit / PlayStation 2 Graphics Synthesizer.
-- Input: PS2SDK `libpad`, mapped to Orbita's 38-byte xCloud GamepadFrame protocol.
+- Input: PS2SDK `libpad`, mapped to Orbita's xCloud GamepadFrame serializer.
 - Network: DEV9, NETMAN, SMAP and PS2IP EE-side lwIP sockets.
 - TLS: mbedTLS 3.4.0 TLS 1.2 client profile, compiled for the Emotion Engine.
 - Microsoft/Xbox login: imported Orbita device-code OAuth, refresh-token rotation, Xbox user authentication, XSTS and GSSV offering login.
 - Catalog: imported Orbita title parser, account catalog, recent/popular/new rows, display-catalog image metadata, JPEG decode and USB cache.
+- Session: original `xc_session.c` and `xs_machine.c` flow, including play/state, passport, connect, SDP and ICE state transitions.
+- WebRTC transport: libpeer, usrsctp (AF_CONN), libsrtp and DTLS-SRTP cross-compiled for MIPS R5900; PS2IP UDP adapter implemented.
 - Storage: Microsoft refresh token and catalog cache under `mass:/XC360`.
 - OPL: native ELF packaged as `BOOT.ELF`.
 
 ## Current implementation status
 
-The login, catalog and session-signaling modules are now compiled into the PS2 executable and connected to the dashboard flow. The PS2 app has a Microsoft device-code login screen, a live catalog view, and a selected-game action that runs the original GSSV session lifecycle: refresh Xbox credentials, POST /v5/sessions/cloud/play, poll /state, obtain the passport, POST /connect and keep the session alive. The transport uses PS2IP sockets; catalog and session work run in EE kernel threads. The gamepad report now calls Orbita's original xcp_gamepad_packet serializer, rather than a locally guessed packet layout.
+The login, catalog, session signaling and WebRTC transport modules now compile and link into the PS2 executable. The session task creates the PeerConnection, generates the SDP offer, forwards local ICE candidates, and exchanges remote SDP/ICE through the session state machine. The DualShock 2 adapter now feeds the original GamepadFrame serializer and the WebRTC gamepad input path.
 
-The following still require successful CI compilation and real-console verification:
-- mbedTLS build and TLS certificate/entropy validation on the Emotion Engine.
-- Live Microsoft device-code sign-in and Xbox/XSTS/GSSV responses over the PS2 Ethernet adapter.
-- Catalog pagination, image cache behavior and memory use on a 32 MB console.
-- Cloud session signaling (/play, queue, passport, SDP and ICE).
-- WebRTC/DTLS-SRTP, Opus audio and video playback.
+**Build success does not mean cloud gameplay is complete.** The current media callbacks receive encoded H.264 access units and Opus packets but only count/report them; they do not decode or play them. A PS2-native H.264 decoder/render path and Opus audio output still need to be implemented and measured on real hardware.
 
-The PS2 has no exposed cryptographic RNG in this port. The current mbedTLS entropy hook is a timing-jitter bring-up source and must be evaluated on physical hardware before account use is considered production-safe. Do not store a valuable Microsoft account on an unvalidated test build.
+Remaining validation/work:
+- Test Ethernet, device-code login, token refresh, catalog and GSSV responses on a physical PS2.
+- Validate SDP/ICE/DTLS-SRTP negotiation against a real xCloud session.
+- Implement and benchmark H.264 decode/display and Opus audio playback within the PS2's memory and CPU limits.
+- Replace the current timing-jitter mbedTLS entropy bring-up source with a properly evaluated entropy strategy before using a valuable Microsoft account.
 
-The Xbox 360 H.264 decoder and PowerPC/Xenon GPU paths cannot be reused in a MIPS R5900 ELF. The video pipeline still needs a PS2-specific strategy; GSKit draws decoded pixels but does not decode H.264.
+The Xbox 360 H.264 decoder and PowerPC/Xenon GPU paths cannot be reused in a MIPS R5900 ELF. GSKit draws decoded pixels but does not decode H.264.
 
-A successful GitHub Actions build proves compilation and packaging only. It does not prove real login or cloud gameplay on physical hardware.
+A successful GitHub Actions build proves compilation and packaging only. It does not prove real sign-in or cloud gameplay on physical hardware.
 
 ## Credits
 
@@ -50,6 +53,3 @@ A successful GitHub Actions build proves compilation and packaging only. It does
 - PS2SDK: PS2DEV community — https://github.com/ps2dev/ps2sdk
 - GSKit: PS2DEV community — https://github.com/ps2dev/gsKit
 - mbedTLS: Mbed TLS project — https://github.com/Mbed-TLS/mbedtls
-
-
-PS2 cross-build: the libsrtp PS2 ABI compatibility patch keeps `srtp.c`, `srtp.h`, and `srtp_priv.h` declarations aligned for the EE toolchain.
