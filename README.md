@@ -1,33 +1,26 @@
 # DARKZ — Xbox Cloud Client for PlayStation 2
 
-DARKZ is an experimental native PlayStation 2 application targeting PS2 Slim and OPL. The PS2 ELF remains the console-side client and is responsible for the dashboard, controller input and display.
+DARKZ is an experimental native PlayStation 2 application launched from OPL. The PS2 ELF owns the dashboard, controls and display. A separate Windows companion, **DARKZserver**, provides the LAN bridge.
 
-## Companion application: DARKZserver
+## Architecture
+- **PS2:** DARKZ.ELF, GSKit dashboard, DualShock 2 controls and Ethernet client.
+- **Windows:** DARKZserver, one-click LAN service, Microsoft Device Code login, catalog/cache layer and future media relay.
+- **Remote services:** identity/catalog/cloud session services remain remote; the Windows PC does not execute games.
 
-DARKZserver is a separate Windows LAN bridge. Start it on a PC connected to the same router as the PS2, then launch the DARKZ ELF from OPL. The PS2 discovers the server over UDP and exchanges compact messages over TCP.
+DARKZserver is not an emulator, local game host or game launcher. It must never run Xbox/PS2 games on the PC.
 
-**DARKZserver is not an emulator or game launcher. It must never run Xbox/PS2 games on the PC.** It is a network bridge for identity, service requests, catalog metadata, cache delivery and (as a future research feature) media transport/conversion. Actual cloud game execution remains remote; the DARKZ interface and controls remain on the PS2.
+## Current integration status
+- PS2 ELF discovers DARKZserver by UDP and connects over TCP with protocol v1 HELLO/PING.
+- Windows app builds as self-contained x64 and offers one-click LAN server startup.
+- Microsoft consumer Device Code flow is implemented, requiring a configured public-client Entra Client ID. OAuth success does not yet prove Xbox profile/XSTS access.
+- A bounded catalog/cover cache layer exists, but no supported Xbox Cloud Gaming catalog provider is connected. The PS2 does not yet render live account catalog data.
+- MPEG-2 UDP packet framing is a future transport foundation only. No xCloud WebRTC session, video transcoding or playable stream is implemented.
 
-## Product goals
-- OPL-launchable native PS2 ELF with a controller-first Xbox Series-inspired dashboard.
-- One-click Windows DARKZserver LAN bridge.
-- Microsoft account authorization through a supported device-code flow handled by the Windows bridge.
-- Profile and eligible cloud catalog discovery through supported service interfaces.
-- Compact, paginated data and bounded cover-art cache for the PS2.
-- Future streaming feasibility work with PS2 IPU-compatible media transport.
+## Build and artifacts
+- PS2 OPL ZIP and ELF: [Build DARKZ PS2](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-ps2.yml)
+- Windows x64 app: [Build DARKZserver](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/workflows/build-darkzserver.yml)
 
-## Important limitations
-This repository is experimental, not a working xCloud client yet. The current PS2 code is an early graphical/network shell. The first DARKZserver prototype provides LAN discovery and a bounded JSON-lines TCP control channel; Microsoft login, real account/catalog integration, and video transport are not implemented yet.
-
-A purchase does not automatically make every Xbox title cloud-playable. Eligibility depends on region, subscription/ownership and Microsoft's cloud-play catalog. Only supported service interfaces may be used; no credential collection, cookie theft, private API bypass, or account-token extraction.
-
-The PS2 has severe CPU, RAM, graphics and media-decoding constraints. The Windows bridge handles the heavy HTTPS/TLS and service-side work; it does not execute games. Streaming is not considered functional until end-to-end video and controller input are measured on real PS2 hardware.
-
-## Build
-- PS2 ELF and OPL package: GitHub Actions workflow `build-ps2.yml`.
-- DARKZserver Windows x64 self-contained build: `build-darkzserver.yml`; output is uploaded as the `DARKZserver-Windows-x64` artifact.
-
-A successful CI build proves compilation and packaging only, not real Xbox login or physical-console playback.
+A successful CI run proves compilation and packaging only. Physical PS2 testing and real Microsoft account/service validation are still required.
 
 ## Credits
 DARKZ project: VUlkanDEVS-IO.
