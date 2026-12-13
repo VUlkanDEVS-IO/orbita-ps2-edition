@@ -1,6 +1,7 @@
 #include "orbita_login_task.h"
 #include "login/login_flow.h"
 #include "login/xc_port.h"
+extern void orbita_ps2_cancel(int value);
 #include <kernel.h>
 #include <stdio.h>
 #include <string.h>
