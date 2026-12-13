@@ -39,7 +39,6 @@ SRTP="$SRC/libsrtp"
 {
  echo '#define PACKAGE_VERSION "2.4.2"'
  echo '#define PACKAGE_STRING "libsrtp2 2.4.2"'
- echo '#define WORDS_BIGENDIAN 1'
  echo '#define CPU_RISC 1'
  echo '#define HAVE_INTTYPES_H 1'
  echo '#define HAVE_STDINT_H 1'
