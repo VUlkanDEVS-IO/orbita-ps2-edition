@@ -88,7 +88,7 @@ internal sealed class ServerForm : Form
         home.Controls.Add(hero);
         var account = Card(0, 210, 440, 218, CardColor);
         account.Controls.Add(Heading("CONTA MICROSOFT", 22, 18));
-        account.Controls.Add(Label("Entre pelo navegador usando o código exibido aqui.", 22, 52, Muted));
+        account.Controls.Add(Label("Entre com sua conta Microsoft. O código será confirmado no celular ou PC.", 22, 52, Muted));
         _accountState.Text = "Não conectado"; _accountState.AutoSize = true; _accountState.Location = new Point(22, 94); _accountState.ForeColor = Color.White;
         _deviceCode.Text = "O código de acesso aparecerá após iniciar o login."; _deviceCode.AutoSize = false; _deviceCode.Size = new Size(390, 48); _deviceCode.Location = new Point(22, 119); _deviceCode.ForeColor = Bright;
         _loginButton.Text = "ENTRAR COM MICROSOFT"; _loginButton.SetBounds(22, 174, 218, 34); Style(_loginButton, Green); _loginButton.Click += LoginClicked;
@@ -177,11 +177,12 @@ internal sealed class ServerForm : Form
             var id = _clientId.Text.Trim(); SaveClientId(id);
             if (await _identity.TryRefreshAsync(id, ct)) { SetAuth("Sessão Microsoft renovada. Perfil Xbox ainda não validado.", "Sessão restaurada; refresh token protegido pelo DPAPI."); Log("Sessão Microsoft renovada."); return; }
             var device = await _identity.BeginAsync(id, ct);
-            SetAuth("Aguardando confirmação no Chrome…", "Código de acesso: " + device.UserCode);
-            Log("Código Microsoft solicitado. Abrindo Chrome para autenticação.");
-            using var loginWindow = new DeviceLoginForm(device.UserCode, device.VerificationUri);
+            const string loginUrl = "https://www.microsoft.com/link";
+            SetAuth("Aguardando confirmação da conta Microsoft…", "Código: " + device.UserCode + "  •  microsoft.com/link");
+            Log("Código Microsoft solicitado. Abrindo microsoft.com/link no Chrome.");
+            using var loginWindow = new DeviceLoginForm(device.UserCode, loginUrl);
             loginWindow.Show(this);
-            OpenChrome(device.VerificationUri);
+            OpenChrome(loginUrl);
             var token = await _identity.PollAsync(id, device, ct);
             if (!loginWindow.IsDisposed) loginWindow.Close();
             SetAuth("Microsoft autorizado. Perfil Xbox ainda não validado.", "Autorização concluída; refresh token protegido pelo DPAPI do Windows.");
@@ -291,22 +292,25 @@ internal sealed class DeviceLoginForm : Form
     public DeviceLoginForm(string code, string url)
     {
         _url = url;
-        Text = "DARKZ • Entrar com Microsoft";
+        Text = "DARKZ • Conta Microsoft";
         FormBorderStyle = FormBorderStyle.FixedDialog;
-        StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(520, 330);
+        StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(620, 390);
         MaximizeBox = false; MinimizeBox = false;
         BackColor = Color.FromArgb(10, 13, 19); ForeColor = Color.White;
         Font = new Font("Segoe UI", 10F);
-        var eyebrow = new Label { Text = "DARKZ  /  MICROSOFT ACCOUNT", AutoSize = true, Location = new Point(30, 24), ForeColor = Color.FromArgb(69, 205, 125), Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold) };
-        var heading = new Label { Text = "Confirme seu acesso", AutoSize = true, Location = new Point(30, 58), ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 22F, FontStyle.Bold) };
-        var instructions = new Label { Text = "O Chrome foi aberto na página oficial da Microsoft. Digite este código para autorizar o DARKZ:", AutoSize = false, Size = new Size(455, 48), Location = new Point(32, 112), ForeColor = Color.FromArgb(151, 164, 182) };
-        var codeBox = new TextBox { Text = code, ReadOnly = true, TextAlign = HorizontalAlignment.Center, Font = new Font("Segoe UI Black", 25F, FontStyle.Bold), Location = new Point(30, 170), Size = new Size(455, 54), BackColor = Color.FromArgb(21, 27, 37), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
-        var copy = new Button { Text = "COPIAR CÓDIGO", Location = new Point(30, 246), Size = new Size(180, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(27, 35, 47), ForeColor = Color.White, Cursor = Cursors.Hand };
+
+        var brand = new Label { Text = "DARKZ  /  CONTA MICROSOFT", AutoSize = true, Location = new Point(34, 24), ForeColor = Color.FromArgb(69, 205, 125), Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold) };
+        var heading = new Label { Text = "Conecte sua conta", AutoSize = true, Location = new Point(32, 58), ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 25F, FontStyle.Bold) };
+        var description = new Label { Text = "O Chrome foi aberto na página oficial da Microsoft. Entre na sua conta e informe o código abaixo.", AutoSize = false, Size = new Size(548, 48), Location = new Point(34, 112), ForeColor = Color.FromArgb(151, 164, 182) };
+        var urlLabel = new Label { Text = "1  ABRA  microsoft.com/link", AutoSize = true, Location = new Point(34, 174), ForeColor = Color.FromArgb(69, 205, 125), Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold) };
+        var codeBox = new TextBox { Text = code, ReadOnly = true, TextAlign = HorizontalAlignment.Center, Font = new Font("Segoe UI Black", 31F, FontStyle.Bold), Location = new Point(32, 204), Size = new Size(552, 64), BackColor = Color.FromArgb(21, 27, 37), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        var step = new Label { Text = "2  DIGITE O CÓDIGO NO CELULAR OU NO NAVEGADOR", AutoSize = true, Location = new Point(34, 280), ForeColor = Color.FromArgb(190, 201, 215), Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold) };
+        var copy = new Button { Text = "COPIAR CÓDIGO", Location = new Point(32, 322), Size = new Size(190, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(27, 35, 47), ForeColor = Color.White, Cursor = Cursors.Hand };
         copy.FlatAppearance.BorderSize = 0; copy.Click += (_, _) => { Clipboard.SetText(code); copy.Text = "CÓDIGO COPIADO"; };
-        var open = new Button { Text = "ABRIR NO CHROME", Location = new Point(222, 246), Size = new Size(263, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(16, 124, 64), ForeColor = Color.White, Cursor = Cursors.Hand };
+        var open = new Button { Text = "ABRIR NO CHROME", Location = new Point(238, 322), Size = new Size(346, 42), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(16, 124, 64), ForeColor = Color.White, Cursor = Cursors.Hand };
         open.FlatAppearance.BorderSize = 0; open.Click += (_, _) => OpenAgain();
-        Controls.AddRange([eyebrow, heading, instructions, codeBox, copy, open]);
+        Controls.AddRange([brand, heading, description, urlLabel, codeBox, step, copy, open]);
         AcceptButton = open;
     }
     private void OpenAgain()
