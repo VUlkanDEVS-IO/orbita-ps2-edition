@@ -29,47 +29,48 @@ jobs:
             echo "$PS2DEV/dvp/bin"
             echo "$PS2DEV/ps2sdk/bin"
           } >> "$GITHUB_PATH"
-      - name: Build and install gsKit graphics library
+      - name: Build and install gsKit
         shell: bash
         run: |
           rm -rf "$GSKIT"
           git clone --depth 1 https://github.com/ps2dev/gsKit.git "$GSKIT"
           make -C "$GSKIT"
           make -C "$GSKIT" install
-      - name: Download and convert Orbita-style game artwork
+      - name: Generate embedded game artwork and previews
         run: |
           python3 -m pip install --user --upgrade Pillow
           python3 tools/fetch_covers.py
           python3 tools/render_dashboard_screenshots.py
           test -s src/ps2/game_art.c
           test -s preview/series-dashboard/DARKZ-Series-Dashboard.png
-      - name: Build DARKZ
+      - name: Build native PS2 ELF
         run: make -C src/ps2 clean all
-      - name: Verify MIPS ELF
+      - name: Verify MIPS Emotion Engine ELF
+        shell: bash
         run: |
           test -s src/ps2/ORBITA.ELF
-          file src/ps2/DARKZ.ELF
+          file src/ps2/ORBITA.ELF
+          readelf -h src/ps2/ORBITA.ELF
       - name: Package OPL release
+        shell: bash
         run: |
-          mkdir -p release/ORBITA-PS2/SOURCE
-          cp src/ps2/DARKZ.ELF release/DARKZ-PS2/
-          cp README.md LICENSE THIRD_PARTY.md release/DARKZ-PS2/
-          cp docs/DARKZ_ARCHITECTURE.md docs/ORBITA_XUI_PORT.md docs/BUILD_54_BRIDGE_INTEGRATION.md docs/BUILD_55_WINDOWS_COMPANION.md release/DARKZ-PS2/
-          mkdir -p release/DARKZ-PS2/PREVIEW
-          cp preview/series-dashboard/*.png release/DARKZ-PS2/PREVIEW/
-          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/orbita_input.c src/ps2/orbita_input.h src/ps2/LIBSD_irx.c src/ps2/PS2SND_irx.c src/ps2/game_art.c src/ps2/game_art.h release/DARKZ-PS2/SOURCE/
-          cp tools/fetch_covers.py release/DARKZ-PS2/SOURCE/
+          mkdir -p release/ORBITA-PS2-OPL/SOURCE release/ORBITA-PS2-OPL/PREVIEW
+          cp src/ps2/ORBITA.ELF release/ORBITA-PS2-OPL/BOOT.ELF
+          cp README.md LICENSE THIRD_PARTY.md release/ORBITA-PS2-OPL/
+          cp docs/ORBITA_XUI_PORT.md docs/ORBITA_PS2_PORT_STATUS.md release/ORBITA-PS2-OPL/
+          cp preview/series-dashboard/*.png release/ORBITA-PS2-OPL/PREVIEW/
+          cp src/ps2/main.c src/ps2/Makefile src/ps2/xui_ps2.c src/ps2/xui_ps2.h src/ps2/orbita_input.c src/ps2/orbita_input.h src/ps2/game_art.c src/ps2/game_art.h release/ORBITA-PS2-OPL/SOURCE/
+          cp tools/fetch_covers.py release/ORBITA-PS2-OPL/SOURCE/
           cd release
-          zip -r ORBITA-PS2-OPL.zip DARKZ-PS2
+          zip -r ORBITA-PS2-OPL.zip ORBITA-PS2-OPL
       - uses: actions/upload-artifact@v4
         with:
           name: ORBITA-PS2-OPL
-          path: release/DARKZ-PS2-DEV.zip
+          path: release/ORBITA-PS2-OPL.zip
           if-no-files-found: error
-
-      - name: Upload dashboard screenshots for visual review
+      - name: Upload dashboard preview images
         uses: actions/upload-artifact@v4
         with:
-          name: DARKZ-SERIES-DASHBOARD-SCREENSHOTS
+          name: ORBITA-PS2-PREVIEW
           path: preview/series-dashboard/*.png
           if-no-files-found: error
