@@ -68,7 +68,7 @@ internal sealed class ServerForm : Form
             AutoSize = true, Location = new Point(32, 240) };
         var clientLabel = new Label { Text = "Client ID do aplicativo Microsoft:", ForeColor = Color.Gainsboro,
             AutoSize = true, Location = new Point(32, 270) };
-        _clientId.SetBounds(32, 296, 450, 30); _clientId.BackColor = Color.FromArgb(8, 12, 19);
+        _clientId.SetBounds(32, 296, 450, 30); _clientId.Text = LoadClientId(); _clientId.BackColor = Color.FromArgb(8, 12, 19);
         _clientId.ForeColor = Color.White; _clientId.BorderStyle = BorderStyle.FixedSingle;
         _login.SetBounds(494, 294, 220, 34); _login.Text = "ENTRAR COM MICROSOFT";
         StyleButton(_login, Color.FromArgb(35, 74, 128)); _login.Click += LoginClicked;
@@ -140,6 +140,14 @@ internal sealed class ServerForm : Form
         try
         {
             var clientId = _clientId.Text.Trim();
+            SaveClientId(clientId);
+            if (await _identity.TryRefreshAsync(clientId, ct))
+            {
+                _authStatus.Text = "Sessão Microsoft renovada. Vínculo Xbox/perfil ainda não confirmado.";
+                _deviceCode.Text = "Sessão restaurada com refresh token protegido pelo DPAPI.";
+                Log("Sessão Microsoft renovada com sucesso.");
+                return;
+            }
             var device = await _identity.BeginAsync(clientId, ct);
             _deviceCode.Text = $"CÓDIGO: {device.UserCode}    •    {device.VerificationUri}";
             _authStatus.Text = "Aguardando você autorizar no navegador…";
@@ -264,6 +272,23 @@ internal sealed class ServerForm : Form
         catch (ObjectDisposedException) { }
         catch (SocketException) when (ct.IsCancellationRequested) { }
         catch (Exception ex) { Ui(() => Log("UDP: " + ex.Message)); }
+    }
+
+
+    private static string ClientSettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DARKZserver", "client-id.txt");
+
+    private static string LoadClientId()
+    {
+        try { return File.Exists(ClientSettingsPath) ? File.ReadAllText(ClientSettingsPath).Trim() : ""; }
+        catch (IOException) { return ""; }
+    }
+
+    private static void SaveClientId(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(ClientSettingsPath)!);
+        File.WriteAllText(ClientSettingsPath, value.Trim());
     }
 
     private void RefreshAddress() => _ip.Text = $"Endereço LAN: {GetLanAddress()}    |    TCP {TcpPort}    |    UDP {DiscoveryPort}";
