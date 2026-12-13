@@ -70,6 +70,19 @@ struct sockaddr_in6;
 #ifndef MSG_EOR
 #define MSG_EOR 0x0008
 #endif
+#ifndef UIO_MAXIOV
+#define UIO_MAXIOV 16
+#endif
+#ifndef ERESTART
+#define ERESTART 85
+#endif
+#ifndef ORBITA_PS2_STRUCT_LINGER
+#define ORBITA_PS2_STRUCT_LINGER
+struct linger {
+    int l_onoff;
+    int l_linger;
+};
+#endif
 #ifndef IPPORT_RESERVED
 #define IPPORT_RESERVED 1024
 #endif
