@@ -42,23 +42,23 @@ void darkz_xui_home(GSGLOBAL *gs,GSFONTM *font,int selected,int network_ready){
  rect(gs,0,0,640,448,BG);
  /* Navigation and signed-in profile area. */
  rect(gs,0,0,640,48,HEADER);
- text(gs,font,22,11,.62f,GREEN2,"XBOX");
- text(gs,font,92,15,.34f,WHITE,"HOME");text(gs,font,150,15,.34f,DIM,"GAME PASS");
- text(gs,font,242,15,.34f,DIM,"JOGOS");text(gs,font,302,15,.34f,DIM,"SOCIAL");
+ text(gs,font,22,11,.62f,GREEN2,"ORBITA");
+ text(gs,font,112,15,.34f,WHITE,"HOME");text(gs,font,170,15,.34f,DIM,"CLOUD");
+ text(gs,font,238,15,.34f,DIM,"JOGOS");text(gs,font,300,15,.34f,DIM,"SOCIAL");
  rect(gs,420,13,1,23,LINE);rect(gs,440,12,24,24,GREEN);
- text(gs,font,447,17,.27f,WHITE,"E");text(gs,font,472,17,.29f,WHITE,"ENZOLAS140");
+ text(gs,font,447,17,.27f,WHITE,"O");text(gs,font,472,17,.29f,WHITE,"ENZOLAS140");
  rect(gs,588,16,8,8,network_ready?GREEN2:RGB(220,160,50));
  /* Featured content: artwork is embedded in the actual PS2 ELF. */
  rect(gs,18,59,604,153,TILE);image(gs,&hero_tex[sel],326,61,294,149);
  rect(gs,18,59,310,153,TILE);rect(gs,18,59,4,153,GREEN2);
- text(gs,font,36,76,.27f,GREEN2,"DESTAQUE");
+ text(gs,font,36,76,.27f,GREEN2,"DESTAQUE ORBITA");
  text(gs,font,36,105,.64f,WHITE,darkz_art_titles[sel]);
  text(gs,font,36,137,.31f,DIM,"Pronto para jogar");
  rect(gs,36,166,112,29,GREEN);text(gs,font,53,174,.31f,WHITE,"JOGAR");
  rect(gs,156,166,120,29,TILE2);text(gs,font,170,174,.29f,WHITE,"MAIS INFO");
  /* Pinned Series-style shortcuts. */
  text(gs,font,22,225,.34f,WHITE,"ACESSO RAPIDO");
- rect(gs,22,242,140,42,GREEN);text(gs,font,36,256,.32f,WHITE,"GAME PASS");
+ rect(gs,22,242,140,42,GREEN);text(gs,font,36,256,.32f,WHITE,"CLOUD PLAY");
  rect(gs,170,242,140,42,TILE2);text(gs,font,184,256,.32f,WHITE,"BIBLIOTECA");
  rect(gs,318,242,140,42,TILE2);text(gs,font,332,256,.32f,WHITE,"AMIGOS");
  rect(gs,466,242,152,42,TILE2);text(gs,font,480,256,.32f,WHITE,"CONFIGURACOES");
@@ -72,6 +72,6 @@ void darkz_xui_home(GSGLOBAL *gs,GSFONTM *font,int selected,int network_ready){
  }
  /* Social status is visual only in this phase; chat/invites come in network phase. */
  rect(gs,18,421,604,1,LINE);rect(gs,22,429,7,7,network_ready?GREEN2:FAINT);
- text(gs,font,36,426,.25f,DIM,network_ready?"SOCIAL  |  REDE CONECTADA":"SOCIAL  |  CONECTE A REDE");
+ text(gs,font,36,426,.25f,DIM,network_ready?"ORBITA  |  ETHERNET CONECTADA":"ORBITA  |  CONECTE A REDE");
  text(gs,font,270,426,.24f,FAINT,"A: ABRIR   B: VOLTAR   GUIA: MENU");
 }
