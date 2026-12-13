@@ -109,43 +109,13 @@ static void sound_init(void){
  if(r<0)return;
  if(sceSdInit(0)>=0)sound_ok=1;
 }
-/*
- * A 2D dashboard does not need a Z buffer. Use the same compact CT16
- * framebuffer profile used by the TempGBA-PS2 port, leaving more GS VRAM
- * available for embedded artwork and avoiding an unused depth allocation.
- */
-static void graphics_clear_both_buffers(void){
- int i;
- for(i=0;i<2;i++){
-  gsKit_clear(gs,BLACK);
-  gsKit_queue_exec(gs);
-  gsKit_sync_flip(gs);
- }
-}
-
-/* Initialize a clean, deterministic GS state after being launched by OPL. */
 static void graphics_init(void){
  gs=gsKit_init_global(); font=gsKit_init_fontm();
- if(!gs || !font) for(;;) usleep(100000);
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,1<<DMA_CHANNEL_GIF);
- dmaKit_chan_init(DMA_CHANNEL_GIF);
-
- /* Orbita is a 2D UI: no depth buffer is needed. */
- gs->PSM=GS_PSM_CT16;
- gs->PSMZ=GS_PSMZ_16;
- gs->DoubleBuffering=GS_SETTING_ON;
- gs->ZBuffering=GS_SETTING_OFF;
- gs->PrimAlphaEnable=GS_SETTING_ON;
-
- gsKit_init_screen(gs);
+ dmaKit_chan_init(DMA_CHANNEL_GIF); gs->PrimAlphaEnable=GS_SETTING_ON;
+ gsKit_init_screen(gs); gsKit_fontm_upload(gs,font); font->Spacing=0.92f;
  gsKit_mode_switch(gs,GS_ONESHOT);
- gsKit_fontm_upload(gs,font);
- font->Spacing=0.92f;
  darkz_xui_init(gs);
-
- /* OPL may leave old contents in the inactive GS framebuffer.
-  * Match TempGBA-PS2's startup procedure: clear, flip, then clear again. */
- graphics_clear_both_buffers();
 }
 static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,x+w,y+h,1,c);}
 static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
