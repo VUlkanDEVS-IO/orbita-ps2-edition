@@ -25,7 +25,7 @@
  * no writes, directory creation, deletion, or persistent logs on mass:.
  * Reads are also disabled so boot does not depend on USB filesystem state.
  */
-uint64_t xcn_now_ms(void)uint64_t xcn_now_ms(void) {
+uint64_t xcn_now_ms(void) {
     struct timeval tv; gettimeofday(&tv,NULL);
     return (uint64_t)tv.tv_sec*1000u+(uint64_t)tv.tv_usec/1000u;
 }
