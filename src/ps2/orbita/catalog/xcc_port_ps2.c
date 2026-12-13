@@ -10,21 +10,21 @@
 #include <string.h>
 #include <stdlib.h>
 
-static volatile int g_lock;
+static int g_intr_state;
 static volatile int g_worker_active;
 static int g_worker_tid=-1;
 static void (*g_worker_fn)(void);
 static unsigned char g_worker_stack[96*1024] __attribute__((aligned(16)));
 
-void xccp_lock(void){while(__sync_lock_test_and_set(&g_lock,1)){}}
-void xccp_unlock(void){__sync_lock_release(&g_lock);}
-void xccp_sync(void){__sync_synchronize();}
+void xccp_lock(void){CpuSuspendIntr(&g_intr_state);}
+void xccp_unlock(void){CpuResumeIntr(g_intr_state);}
+void xccp_sync(void){__asm__ __volatile__("sync" ::: "memory");}
 int xccp_slot_busy(void){return g_worker_active;}
 
 static void worker_entry(void *arg){
     (void)arg;
     if(g_worker_fn)g_worker_fn();
-    __sync_synchronize();
+    __asm__ __volatile__("sync" ::: "memory");
     g_worker_active=0;
     ExitDeleteThread();
 }
