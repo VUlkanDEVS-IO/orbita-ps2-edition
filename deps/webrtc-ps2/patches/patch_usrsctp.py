@@ -78,6 +78,30 @@ struct ip {
 #include <netinet/ip.h>
 #endif''')
 
+edit('netinet/sctp_os_userspace.h', '''#if defined(INET) || defined(INET6)
+#include <ifaddrs.h>
+#endif''', '''#if (defined(INET) || defined(INET6)) && !defined(__PS2__)
+#include <ifaddrs.h>
+#endif''')
+
+edit('netinet/sctp_uio.h', '''union sctp_sockstore {
+	struct sockaddr_in sin;
+	struct sockaddr_in6 sin6;
+#if defined(__Userspace__)
+	struct sockaddr_conn sconn;
+#endif
+	struct sockaddr sa;
+};''', '''union sctp_sockstore {
+	struct sockaddr_in sin;
+#if !defined(__PS2__)
+	struct sockaddr_in6 sin6;
+#endif
+#if defined(__Userspace__)
+	struct sockaddr_conn sconn;
+#endif
+	struct sockaddr sa;
+};''')
+
 edit('user_environment.c', '#elif defined(__linux__)\n', '''#elif defined(XCW_BAREMETAL)
 /* [XC360] bare-metal Xenon: CSPRNG from the WebRTC port layer (xcw_port.h). */
 void xcw_random(void *buf, size_t n);
