@@ -1,63 +1,53 @@
 # ORBITA PS2 Edition — port status
 
-## Native PS2 implementation
+**Last verified build:** GitHub Actions #285  
+**Date:** 2026-12-13  
+**Commit:** `45882b2e9458484d018a471ec0751ec81a95f1b5`  
+**Result:** all CI steps passed, including native ELF build, ELF-header verification and OPL ZIP packaging.
 
-| Component | Current state |
+## Build and packaging
+
+| Component | Status |
 |---|---|
-| PS2SDK / MIPS R5900 build | **Build #285 compiles and links successfully** |
-| ELF verification | ELF32 little-endian, MIPS N32 / MIPS-III, R5900 flag verified |
-| OPL packaging | **Verified ZIP with `BOOT.ELF`** |
-| GSKit dashboard | Native PS2 renderer compiled and linked |
-| Artwork | Embedded UI fixture; catalog JPEG decoder compiled |
-| Ethernet | DEV9 + NETMAN + SMAP + PS2IP |
-| DHCP / DNS | PS2IP sockets and resolver compiled |
-| TLS | mbedTLS 3.4.0 static library built for EE |
-| Microsoft OAuth | Orbita device-code login module wired to dashboard |
-| Xbox auth | User auth, XSTS and GSSV offering login code linked |
-| Catalog | Orbita product parser, display-catalog image parser, JPEG decode/cache |
-| Input | libpad DualShock 2 converted using Orbita's original GamepadFrame serializer and forwarded to WebRTC input |
-| GSSV session | `/play`, `/state`, passport, `/connect` and keepalive task linked |
-| Session state machine | Original `xs_machine` module compiled and linked |
-| SDP / ICE | PeerConnection offer, local candidates, remote answer and remote candidates are wired through the session state machine; physical-session validation pending |
-| WebRTC transport | libpeer, ICE, DTLS-SRTP, usrsctp AF_CONN and libsrtp cross-compiled and linked for MIPS R5900 |
-| Opus audio | Packets are received by callback, but no audio decoder/output yet |
-| H.264 video | Encoded access units reach callback, but no validated PS2 decode/display pipeline |
+| Official PS2DEV toolchain | CI installation passed |
+| GSKit | Built and installed in CI |
+| Native application | Compiled and linked for the Emotion Engine |
+| ELF | ELF32, little-endian, MIPS executable; R5900 flag (5900) present |
+| OPL package | `ORBITA-PS2-OPL/BOOT.ELF` created and ZIP packaged |
+| Physical-console launch | Not yet tested |
 
-## Login and catalog flow
+## Implemented and compiled
 
-The dashboard starts the imported Orbita login flow in an EE kernel thread. Its UI callbacks display Microsoft's device URL and one-time code. After approval, the original Xbox identity and GSSV offering flow runs through the PS2IP socket adapter and mbedTLS TLS 1.2 client. The refresh token and catalog cache are stored under `mass:/XC360`.
+| Subsystem | Verified scope |
+|---|---|
+| Dashboard | GSKit UI renderer and embedded cover artwork compile |
+| Controller | PS2SDK libpad mapping uses Orbita's original GamepadFrame serializer |
+| Network platform | DEV9 / NETMAN / SMAP / PS2IP adapters and IPv4 helpers compile |
+| TLS / crypto | mbedTLS 3.4.0 TLS 1.2 and DTLS-SRTP profiles compile and link |
+| Xbox identity | Device-code OAuth, Xbox user auth, XSTS and GSSV modules compile and are connected to the UI flow |
+| Catalog | Title parsing, image metadata, JPEG decode/cache and USB storage code compile |
+| Session | GSSV session state machine, SDP offer/answer requests, ICE polling and candidate mailbox are included |
+| WebRTC transport | PS2IP UDP port plus libpeer, usrsctp, libsrtp and DTLS-SRTP dependencies compile and link |
+| Peer lifecycle | Offer creation, remote answer/candidate handoff, gamepad update and peer teardown code compile |
 
-The catalog module is initialized before login and receives the original login hooks. Once authentication returns the title list, the PS2 app starts the background catalog worker, fetches account catalog rows and display-catalog image metadata, and uses the ported JPEG decoder with a deliberately small image cache for the PS2's 32 MB RAM budget.
+## Not yet validated or complete
 
-## Session lifecycle and signaling
+- Real Microsoft device-code sign-in and Xbox/XSTS/GSSV responses on the PS2 Ethernet adapter.
+- Successful end-to-end xCloud session negotiation and ICE/DTLS/SRTP connectivity on physical hardware.
+- H.264 decode and screen presentation. The current video callback counts received access units but discards the encoded data; there is no PS2 H.264 decoder/render path yet.
+- Opus decode and sound output. The current audio callback counts received packets but does not decode or play them.
+- Actual DualShock 2 input behavior, network throughput, memory use, performance and long-duration stability on hardware.
+- Cryptographic entropy quality. `mbedtls_hardware_poll()` currently samples EE timing and memory-access variation as a bring-up source. This is not a validated hardware RNG and must not be treated as production-safe account protection.
 
-Selecting a title starts the GSSV session state machine. It refreshes Xbox credentials, calls `/v5/sessions/cloud/play`, polls session state, obtains the console-transfer passport, calls `/connect`, and maintains `/keepalive`.
+## Next engineering milestones
 
-The session task also creates a libpeer PeerConnection, generates the SDP offer, publishes local ICE candidates to the state machine, applies the remote answer and adds remote ICE candidates. The transport dependencies and PS2IP UDP adapter compile and link. Actual SDP/ICE/DTLS-SRTP negotiation against Microsoft's live service has not yet been validated on a physical console.
+1. Replace or independently validate the entropy source before using a valuable Microsoft account.
+2. Run the dashboard, controller, Ethernet, OAuth and catalog flows on a physical PS2.
+3. Validate GSSV SDP/ICE and DTLS-SRTP negotiation over PS2IP.
+4. Implement an H.264 decoding/presentation path suitable for the Emotion Engine and GSKit.
+5. Implement Opus decoding and PS2 audio output.
+6. Measure memory, frame rate, latency and stability on real hardware.
 
-## Media transport work remaining
+## Verification boundary
 
-The PS2 port now builds libpeer, usrsctp (AF_CONN-only), libsrtp and DTLS-SRTP for MIPS R5900. SCTP packets use the AF_CONN callback path; PS2IP supplies the UDP sockets used by ICE/STUN. The PS2 build does not enable the upstream POSIX raw-IP or IPv6 socket backends.
-
-The current video callback counts received H.264 access units but does not decode or display them. The audio callback counts received Opus packets but does not decode or play them. A PS2-native H.264 decoder/render path and Opus audio output remain required, followed by frame-rate, latency and memory tests on console.
-
-## Security / hardware validation
-
-The PS2 has no cryptographic RNG exposed by this port. The current mbedTLS entropy callback samples EE timing jitter as a bring-up source. It must be evaluated and strengthened before using a valuable Microsoft account. TLS certificate validation, real device-code login, catalog requests, GSSV session creation and live WebRTC negotiation still require testing on physical PS2 Ethernet hardware.
-
-## Build verification
-
-GitHub Actions run **#285** completed successfully:
-- mbedTLS 3.4.0 cross-build: success
-- libpeer / usrsctp / libsrtp / DTLS-SRTP cross-build: success
-- GSKit build: success
-- Artwork and preview generation: success
-- Native PS2 ELF compile/link: success
-- ELF32 / MIPS-III / R5900 flag verification: success
-- OPL ZIP packaging with `BOOT.ELF`: success
-
-Artifacts:
-- [ORBITA-PS2-OPL.zip](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49136088096/artifacts/16685039637)
-- [ORBITA-PS2-PREVIEW.zip](https://github.com/VUlkanDEVS-IO/orbita-ps2-edition/actions/runs/49136088096/artifacts/16685043511)
-
-A successful build verifies compilation and packaging only; it does not prove Microsoft sign-in, GSSV session success, WebRTC connectivity, audio playback or video playback on physical hardware.
+Build #285 proves that CI can compile and link the native MIPS R5900-targeted application, pass the ELF checks and generate the OPL ZIP. It does **not** prove real login, cloud session success, video, audio or playable streaming on a physical console.

@@ -53,7 +53,13 @@ jobs:
         run: |
           test -s src/ps2/ORBITA.ELF
           file src/ps2/ORBITA.ELF
-          readelf -h src/ps2/ORBITA.ELF
+          ELF_HEADER="$(readelf -h src/ps2/ORBITA.ELF)"
+          printf '%s\\n' "$ELF_HEADER"
+          grep -Eq 'Class:[[:space:]]+ELF32' <<<"$ELF_HEADER"
+          grep -Eq 'Data:.*little endian' <<<"$ELF_HEADER"
+          grep -Eq 'Type:.*EXEC' <<<"$ELF_HEADER"
+          grep -Eq 'Machine:.*MIPS' <<<"$ELF_HEADER"
+          grep -Eq 'Flags:.*5900' <<<"$ELF_HEADER"
       - name: Package OPL release
         shell: bash
         run: |
@@ -69,6 +75,8 @@ jobs:
           cp -r deps/webrtc-ps2 release/ORBITA-PS2-OPL/SOURCE/
           cd release
           zip -r ORBITA-PS2-OPL.zip ORBITA-PS2-OPL
+          unzip -t ORBITA-PS2-OPL.zip
+          unzip -p ORBITA-PS2-OPL.zip ORBITA-PS2-OPL/BOOT.ELF | cmp - ../src/ps2/ORBITA.ELF
       - uses: actions/upload-artifact@v4
         with:
           name: ORBITA-PS2-OPL
