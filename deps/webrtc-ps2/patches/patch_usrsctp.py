@@ -67,6 +67,9 @@ struct sockaddr_in6;
 #ifndef SOCK_SEQPACKET
 #define SOCK_SEQPACKET 5
 #endif
+#ifndef MSG_EOR
+#define MSG_EOR 0x0080
+#endif
 #ifndef IPPORT_RESERVED
 #define IPPORT_RESERVED 1024
 #endif
