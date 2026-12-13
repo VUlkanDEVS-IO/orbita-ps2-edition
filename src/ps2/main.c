@@ -136,7 +136,7 @@ static void graphics_init(void){
  gs->ZBuffering=GS_SETTING_OFF;
  gs->PrimAlphaEnable=GS_SETTING_ON;
  gsKit_init_screen(gs);
- gsKit_mode_switch(gs,GS_ONESHOT);
+ gsKit_mode_switch(gs,GS_PERSISTENT);
  gsKit_fontm_upload(gs,font); font->Spacing=0.92f;
  darkz_xui_init(gs);
  graphics_clear_framebuffer();
