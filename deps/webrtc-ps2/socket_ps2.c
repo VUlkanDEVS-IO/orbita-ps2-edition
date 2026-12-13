@@ -48,7 +48,7 @@ int udp_socket_bind(UdpSocket* udp_socket, int port) {
 }
 
 void udp_socket_close(UdpSocket* udp_socket) {
-  if (udp_socket->fd > 0) {
+  if (udp_socket->fd >= 0) {
     xcw_udp_close(udp_socket->fd);
   }
   udp_socket->fd = -1;
