@@ -205,6 +205,7 @@ static void render(void){
 int main(int argc,char **argv){
  int previous=0,state,pressed,combo,combo_previous; (void)argc;(void)argv;
  net_error=start_network(); graphics_init();
+ { xcc_config_t cfg; xcc_config_defaults(&cfg); cfg.market="BR"; cfg.language="pt-BR"; cfg.max_covers=4; cfg.max_heroes=1; cfg.mru_max=8; catalog_initialized=(xcc_init(&cfg)==0); }
  sound_init();
  if(padInit(0)==1 && padPortOpen(0,0,pad_buffer)!=0)pad_ok=1;
  render();
