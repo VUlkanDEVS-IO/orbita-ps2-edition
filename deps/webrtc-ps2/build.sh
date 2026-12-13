@@ -27,7 +27,7 @@ cp -r "$SROOT/"{include,crypto,srtp} "$SRC/libsrtp/"
 python3 "$HERE/patches/patch_libpeer_ps2.py" "$SRC/libpeer/src"
 rm -f "$SRC"/libpeer/src/{socket.c,ports.c,mdns.c,peer_signaling.c,ssl_transport.c,CMakeLists.txt}
 python3 "$HERE/patches/patch_usrsctp.py" "$SRC/usrsctp"
-FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_THREADS=1 -D_POSIX_READER_WRITER_LOCKS=1 -I$HERE/ps2-shim"
+FLAGS="-O2 -G0 -fno-builtin -ffunction-sections -fdata-sections -D_EE -D_POSIX_THREADS=1 -D_POSIX_READER_WRITER_LOCKS=1 -I$HERE/ps2-shim -I$PS2DEV/ps2sdk/common/include -I$PS2DEV/ps2sdk/ee/include -I$PS2DEV/ps2sdk/ee/network/tcpip/include -I$PS2DEV/ps2sdk/ee/network/netman/include"
 # mbedTLS is built once as a superset for HTTPS login + DTLS-SRTP.
 MBEDFLAGS=( $FLAGS -I"$HERE" -I"$MBED/include" -I"$MBED/library" '-DMBEDTLS_CONFIG_FILE="xc360_mbedtls_webrtc_config.h"' )
 : > "$ROOT/obj/mbedtls.list"
