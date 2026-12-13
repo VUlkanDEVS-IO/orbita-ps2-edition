@@ -1,6 +1,7 @@
 #include "darkz_bridge.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
 #include <sys/socket.h>
@@ -23,6 +24,7 @@ static unsigned long last_poll=0;
 static unsigned long last_rx=0;
 static char server_ip[24]="";
 static char status_text[48]="PROCURANDO DARKZserver";
+static int remote_volume=80, remote_brightness=100;
 
 static unsigned long now_ms(void){
  struct timeval tv; gettimeofday(&tv,NULL);
@@ -112,11 +114,11 @@ void darkz_bridge_poll(void){
   return;
  }
  /* Non-blocking heartbeat: never stall the PS2 render/input loop. */
- send_line("{\"type\":\"PING\",\"nonce\":1}");
+ send_line("{\"type\":\"GET_SETTINGS\"}");
  FD_ZERO(&rf);FD_SET(tcp_fd,&rf);tv.tv_sec=0;tv.tv_usec=0;
  if(select(tcp_fd+1,&rf,NULL,NULL,&tv)>0){
   n=(int)recv(tcp_fd,reply,sizeof(reply)-1,0);
-  if(n>0){reply[n]=0;if(strstr(reply,"\"PONG\"")!=NULL)last_rx=t;}
+  if(n>0){char *v,*b;reply[n]=0;last_rx=t;v=strstr(reply,"\"volume\":");b=strstr(reply,"\"brightness\":");if(v)remote_volume=atoi(v+9);if(b)remote_brightness=atoi(b+13);if(remote_volume<0)remote_volume=0;if(remote_volume>100)remote_volume=100;if(remote_brightness<20)remote_brightness=20;if(remote_brightness>100)remote_brightness=100;}
   else if(n==0){close_tcp();strcpy(status_text,"BRIDGE DESCONECTADO");return;}
  }
  if(t-last_rx>5000){close_tcp();strcpy(status_text,"BRIDGE SEM RESPOSTA");}
@@ -125,3 +127,6 @@ void darkz_bridge_poll(void){
 int darkz_bridge_connected(void){return connected;}
 const char *darkz_bridge_address(void){return server_ip;}
 const char *darkz_bridge_status(void){return status_text;}
+
+int darkz_bridge_volume(void){return remote_volume;}
+int darkz_bridge_brightness(void){return remote_brightness;}
