@@ -16,10 +16,9 @@
 #include <unistd.h>
 #include <sys/time.h>
 #include <sys/stat.h>
-#include <lwip/sockets.h>
-#include <lwip/netdb.h>
-#include <lwip/inet.h>
 #include <ps2ip.h>
+#include <netdb.h>
+#include <netinet/in.h>
 
 #define ORBITA_STORE_DIR "mass:/XC360"
 #define ORBITA_STORE_PATH_MAX 256
