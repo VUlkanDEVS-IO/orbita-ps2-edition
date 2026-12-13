@@ -98,8 +98,8 @@ static void box(float x,float y,float w,float h,u64 c){gsKit_prim_sprite(gs,x,y,
 static void label(float x,float y,float s,u64 c,const char *v){gsKit_fontm_print_scaled(gs,font,x,y,2,s,c,v);}
 static void header(const char *v){
  box(0,0,640,58,BLACK); box(0,56,640,3,CYAN);
- label(22,14,.72f,WHITE,"DARKZ"); label(122,18,.42f,CYAN,"XBOX CLOUD CLIENT");
- label(490,18,.36f,MUTED,"DEV BUILD"); label(24,72,.48f,WHITE,v);
+ label(22,14,.72f,WHITE,"ORBITA"); label(122,18,.42f,CYAN,"PS2 CLOUD CLIENT");
+ label(490,18,.36f,MUTED,"PS2 EDITION"); label(24,72,.48f,WHITE,v);
 }
 static void home(void){
  darkz_xui_home(gs,font,selected,dns_ok);
@@ -133,10 +133,10 @@ static void controls_page(void){
  label(44,370,.34f,MUTED,"D-PAD navega | X seleciona | O retorna"); label(28,442,.38f,MUTED,"O: VOLTAR");
 }
 static void quick_page(void){
- const char *items[4]={"XBOX CLOUD","REDE ETHERNET","CONTROLE","SOBRE DARKZ"};
+ const char *items[4]={"XBOX CLOUD","REDE ETHERNET","CONTROLE","SOBRE ORBITA"};
  int i; header("MENU RAPIDO DARKZ");
  box(24,112,592,294,PANEL);
- label(44,138,.58f,WHITE,"DARKZ QUICK MENU");
+ label(44,138,.58f,WHITE,"ORBITA QUICK MENU");
  for(i=0;i<4;i++){
   if(i==quick_selected)box(38,180+i*48,552,40,BLUE);
   label(54,188+i*48,.40f,i==quick_selected?CYAN:WHITE,items[i]);
